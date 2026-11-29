@@ -63,7 +63,8 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { api, session, can, loadMe, logout, loginSessionKey } from '@/api/auth'
+import { api, session, can, loadMe, logout } from '@/api/auth'
+import { getToken } from '@/stores/authState'
 import MenuBranch from '@/components/MenuBranch.vue'
 const route = useRoute(), router = useRouter()
 const rows = ref([]), roles = ref([]), menus = ref([]), search = ref(''), page = ref(1)
@@ -79,7 +80,7 @@ const filtered = computed(() => rows.value.filter(r => [r[nameKey.value],r.roleC
 const visibleRows = computed(() => filtered.value.slice((page.value-1)*10,page.value*10))
 watch(search, () => page.value=1)
 function menuName(id) { return id === 0 ? '顶级' : menus.value.find(m => m.menuId === id)?.menuName || id }
-async function handleError(e) { error.value=e.message; if (!sessionStorage.getItem(loginSessionKey)) await router.replace('/login') }
+async function handleError(e) { error.value=e.message; if (!getToken()) await router.replace('/login') }
 let requestVersion=0
 async function refresh() {
  const version=++requestVersion; loading.value=true; error.value=''; rows.value=[]; page.value=1
