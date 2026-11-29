@@ -12,6 +12,7 @@
     <div class="body">
       <aside>
         <el-menu default-active="supplier">
+          <el-menu-item @click="router.push('/customers')" index="customer"><MenuIcon name="User"/><span>客户管理</span></el-menu-item>
           <el-menu-item @click="router.push('/suppliers')" index="supplier"><MenuIcon name="OfficeBuilding"/><span>供应商管理</span></el-menu-item>
         </el-menu>
       </aside>

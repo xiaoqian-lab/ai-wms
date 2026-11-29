@@ -32,3 +32,62 @@ VALUES
     ('SUP008', '南京明仓照明有限公司', '许静', '025-55500108', '南京市江宁区示例路51号', 1, '供应仓库工矿灯、应急灯及感应开关'),
     ('SUP009', '南通固载物流器材有限公司', '季航', '0513-55500109', '南通市通州区示例路63号', 1, '供应货物捆绑带、防滑垫及护角'),
     ('SUP010', '合肥净川清洁设备有限公司', '方琳', '0551-55500110', '合肥市蜀山区示例路75号', 1, '供应洗地机、工业吸尘器及替换刷盘');
+
+
+DROP TABLE IF EXISTS `customer`;
+CREATE TABLE `customer` (
+    `customer_id` bigint NOT NULL AUTO_INCREMENT COMMENT '客户ID',
+    `customer_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '客户名称',
+    `contact` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '联系人',
+    `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '联系电话',
+    `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '地址',
+    `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态(0停用 1启用)',
+    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '创建人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '更新人',
+    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`customer_id`)
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '客户' ROW_FORMAT = DYNAMIC;
+
+-- 商品分类；截图中被裁切的备注暂用 NULL。
+DROP TABLE IF EXISTS `goods_category`;
+CREATE TABLE `goods_category` (
+    `category_id` bigint NOT NULL AUTO_INCREMENT COMMENT '分类ID',
+    `parent_id` bigint NOT NULL DEFAULT 0 COMMENT '父分类ID(0=顶级分类)',
+    `category_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '分类名称',
+    `sort` int NOT NULL DEFAULT 0 COMMENT '显示排序',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`category_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '商品分类' ROW_FORMAT = DYNAMIC;
+
+-- 分类示例数据
+INSERT INTO `goods_category` (`category_id`, `parent_id`, `category_name`, `sort`, `create_time`, `remark`)
+VALUES
+    (1, 0, '电子产品', 1, '2026-10-30 09:00:00', NULL),
+    (2, 1, '手机配件', 1, '2026-10-30 09:01:00', NULL),
+    (3, 1, '电子元器件', 2, '2026-10-30 09:02:00', NULL),
+    (4, 0, '服装面料', 2, '2026-10-30 09:03:00', NULL),
+    (5, 4, '梭织面料', 1, '2026-10-30 09:04:00', NULL),
+    (6, 4, '针织面料', 2, '2026-10-30 09:05:00', NULL),
+    (7, 0, '食品饮料', 3, '2026-10-30 09:06:00', NULL),
+    (8, 7, '休闲食品', 1, '2026-10-30 09:07:00', NULL),
+    (9, 0, '包装耗材', 4, '2026-10-30 09:08:00', NULL),
+    (10, 9, '纸箱纸盒', 1, '2026-10-30 09:09:00', NULL),
+    (11, 9, '缠绕膜胶带', 2, '2026-10-30 09:10:00', NULL),
+    (12, 0, '五金机电', 5, '2026-10-30 09:11:00', NULL),
+    (13, 1, '电脑配件', 3, '2026-10-30 09:12:00', '键盘、鼠标、内存及硬盘'),
+    (14, 1, '数码设备', 4, '2026-10-30 09:13:00', '相机、摄像机及配套设备'),
+    (15, 4, '服装辅料', 3, '2026-10-30 09:14:00', '纽扣、拉链及缝纫线'),
+    (16, 7, '饮用水', 2, '2026-10-30 09:15:00', '瓶装水及桶装水'),
+    (17, 7, '饮料', 3, '2026-10-30 09:16:00', '果汁、茶饮料及碳酸饮料'),
+    (18, 9, '缓冲材料', 3, '2026-10-30 09:17:00', '气泡膜、珍珠棉及泡沫护角'),
+    (19, 12, '紧固件', 1, '2026-10-30 09:18:00', '螺栓、螺母及垫片'),
+    (20, 12, '电动工具', 2, '2026-10-30 09:19:00', '电钻、角磨机及配套耗材'),
+    (21, 0, '办公用品', 6, '2026-10-30 09:20:00', '日常办公使用的文具和耗材'),
+    (22, 21, '办公文具', 1, '2026-10-30 09:21:00', '签字笔、笔记本及文件夹'),
+    (23, 21, '打印耗材', 2, '2026-10-30 09:22:00', '打印纸、墨盒及硒鼓'),
+    (24, 0, '劳保用品', 7, '2026-10-30 09:23:00', '仓储作业使用的劳动防护用品'),
+    (25, 24, '防护手套', 1, '2026-10-30 09:24:00', '棉纱手套、涂胶手套及防切割手套'),
+    (26, 24, '安全防护', 2, '2026-10-30 09:25:00', '安全帽、安全鞋及反光背心');

@@ -39,3 +39,4 @@ INSERT INTO sys_user_role(user_id,role_id) SELECT u.user_id,r.role_id FROM sys_u
 -- 基础数据菜单
 INSERT INTO sys_menu(menu_name,path,permission,sort_order) SELECT '基础数据','/base-data','',40 WHERE NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/base-data');
 INSERT INTO sys_menu(menu_name,path,parent_id,permission,sort_order) SELECT '供应商管理','/suppliers',m.menu_id,'',10 FROM sys_menu m WHERE m.path='/base-data' AND NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/suppliers');
+INSERT INTO sys_menu(menu_name,path,parent_id,permission,sort_order) SELECT '客户管理','/customers',m.menu_id,'',20 FROM sys_menu m WHERE m.path='/base-data' AND NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/customers');
