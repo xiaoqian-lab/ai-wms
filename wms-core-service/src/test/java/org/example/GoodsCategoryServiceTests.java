@@ -13,7 +13,7 @@ import org.example.service.impl.GoodsCategoryServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -56,10 +56,10 @@ class GoodsCategoryServiceTests {
     void insertIgnoresClientGeneratedFieldsAndReadsDatabaseDefaults() {
         var input = category(99, 0);
         input.setParentId(null);
-        input.setCreateTime(new Date(0));
+        input.setCreateTime(LocalDateTime.of(2000, 1, 1, 0, 0));
         input.setCategoryName("  分类  ");
         var saved = category(1, 0);
-        saved.setCreateTime(new Date());
+        saved.setCreateTime(LocalDateTime.now());
         when(mapper.insert(any(GoodsCategory.class))).thenAnswer(call -> {
             GoodsCategory record = call.getArgument(0);
             assertNull(record.getCategoryId());

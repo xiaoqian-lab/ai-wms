@@ -14,4 +14,6 @@ public class Role extends BaseTableData {
 
   private String roleName;
   private String roleCode;
+
+  private Integer status;
 }

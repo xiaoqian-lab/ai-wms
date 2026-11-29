@@ -21,6 +21,8 @@ public class User extends BaseTableData {
     @TableField("username")
     private String userName;
 
+    private Integer status;
+
     @TableField(exist = false)
     private Integer sex;
 

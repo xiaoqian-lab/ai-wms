@@ -17,5 +17,5 @@ export function baseDataMenus(menus = []) {
     }
     // 有些账号只返回获授权的页面，未返回目录本身。
     return menuTree(active.filter(menu => menu.component?.startsWith('wms/')
-        || ['/suppliers', '/customers', '/goods-categories', '/goods'].includes(menu.path)))
+        || ['/suppliers', '/customers', '/goods-categories', '/goods', '/warehouses'].includes(menu.path)))
 }

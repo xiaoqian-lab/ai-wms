@@ -53,6 +53,10 @@ public class Goods extends BaseTableData {
     @TableField("max_stock")
     private Integer maxStock;
 
+    @Schema(description = "状态 0停用 1启用")
+    @TableField("status")
+    private Integer status;
+
     @Schema(description = "创建人")
     @TableField("create_by")
     private String createBy;

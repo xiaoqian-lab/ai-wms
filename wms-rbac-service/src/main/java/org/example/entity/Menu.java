@@ -21,4 +21,6 @@ public class Menu extends BaseTableData {
   private String menuType;
   private String icon;
   private String component;
+
+  private Integer status;
 }

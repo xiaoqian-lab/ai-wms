@@ -35,6 +35,9 @@ public class Customer extends BaseTableData {
     @Schema(description = "地址")
     private String address;
 
+    @Schema(description = "状态 0停用 1启用")
+    private Integer status;
+
     @Schema(description = "创建人")
     private String createBy;
 

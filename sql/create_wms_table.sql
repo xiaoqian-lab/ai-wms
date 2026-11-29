@@ -1,136 +1,252 @@
 DROP TABLE IF EXISTS `supplier`;
-CREATE TABLE `supplier` (
-    `supplier_id` bigint NOT NULL AUTO_INCREMENT COMMENT '供应商ID',
-    `supplier_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '供应商编码',
+CREATE TABLE `supplier`
+(
+    `supplier_id`   bigint                                                 NOT NULL AUTO_INCREMENT COMMENT '供应商ID',
+    `supplier_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NOT NULL COMMENT '供应商编码',
     `supplier_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '供应商名称',
-    `contact` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '联系人',
-    `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '联系电话',
-    `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '地址',
-    `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态(0停用 1启用)',
-    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '创建人',
-    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `update_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '更新人',
-    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    `contact`       varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '联系人',
+    `phone`         varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '联系电话',
+    `address`       varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL     DEFAULT NULL COMMENT '地址',
+    `status`        tinyint                                                NOT NULL DEFAULT 1 COMMENT '状态(0停用 1启用)',
+    `create_by`     varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '创建人',
+    `create_time`   datetime                                               NULL     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by`     varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '更新人',
+    `update_time`   datetime                                               NULL     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `remark`        varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL     DEFAULT NULL COMMENT '备注',
     PRIMARY KEY (`supplier_id`),
-    UNIQUE INDEX `uk_supplier_code`(`supplier_code`) USING BTREE
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '供应商' ROW_FORMAT = DYNAMIC;
+    UNIQUE INDEX `uk_supplier_code` (`supplier_code`) USING BTREE
+) ENGINE = InnoDB
+  CHARACTER SET = utf8mb4
+  COLLATE = utf8mb4_bin COMMENT = '供应商'
+  ROW_FORMAT = DYNAMIC;
 
 -- 供应商示例数据
 INSERT INTO `supplier` (`supplier_code`, `supplier_name`, `contact`, `phone`, `address`, `status`, `remark`)
-VALUES
-    ('SUP001', '上海青禾包装有限公司', '陈敏', '021-55500101', '上海市嘉定区示例路18号', 1, '供应纸箱、封箱胶带及缓冲材料'),
-    ('SUP002', '苏州云栈仓储设备有限公司', '周凯', '0512-55500102', '苏州市吴中区示例路26号', 1, '供应货架、周转箱及托盘'),
-    ('SUP003', '杭州智签电子有限公司', '林悦', '0571-55500103', '杭州市余杭区示例路35号', 1, '供应条码打印机、标签纸及扫码设备'),
-    ('SUP004', '宁波安勤劳保用品有限公司', '吴宁', '0574-55500104', '宁波市鄞州区示例路42号', 1, '供应防护手套、安全鞋及反光背心'),
-    ('SUP005', '无锡衡准称重设备有限公司', '顾扬', '0510-55500105', '无锡市锡山区示例路16号', 1, '供应电子台秤、地磅及校准砝码'),
-    ('SUP006', '常州运捷搬运设备有限公司', '沈佳', '0519-55500106', '常州市武进区示例路28号', 1, '供应手动叉车、液压升降台及配套脚轮'),
-    ('SUP007', '嘉兴恒温冷链用品有限公司', '陆明', '0573-55500107', '嘉兴市秀洲区示例路39号', 1, '供应保温周转箱、冰袋及温度记录仪'),
-    ('SUP008', '南京明仓照明有限公司', '许静', '025-55500108', '南京市江宁区示例路51号', 1, '供应仓库工矿灯、应急灯及感应开关'),
-    ('SUP009', '南通固载物流器材有限公司', '季航', '0513-55500109', '南通市通州区示例路63号', 1, '供应货物捆绑带、防滑垫及护角'),
-    ('SUP010', '合肥净川清洁设备有限公司', '方琳', '0551-55500110', '合肥市蜀山区示例路75号', 1, '供应洗地机、工业吸尘器及替换刷盘');
+VALUES ('SUP001', '上海青禾包装有限公司', '陈敏', '021-55500101', '上海市嘉定区示例路18号', 1,
+        '供应纸箱、封箱胶带及缓冲材料'),
+       ('SUP002', '苏州云栈仓储设备有限公司', '周凯', '0512-55500102', '苏州市吴中区示例路26号', 1,
+        '供应货架、周转箱及托盘'),
+       ('SUP003', '杭州智签电子有限公司', '林悦', '0571-55500103', '杭州市余杭区示例路35号', 1,
+        '供应条码打印机、标签纸及扫码设备'),
+       ('SUP004', '宁波安勤劳保用品有限公司', '吴宁', '0574-55500104', '宁波市鄞州区示例路42号', 1,
+        '供应防护手套、安全鞋及反光背心'),
+       ('SUP005', '无锡衡准称重设备有限公司', '顾扬', '0510-55500105', '无锡市锡山区示例路16号', 1,
+        '供应电子台秤、地磅及校准砝码'),
+       ('SUP006', '常州运捷搬运设备有限公司', '沈佳', '0519-55500106', '常州市武进区示例路28号', 1,
+        '供应手动叉车、液压升降台及配套脚轮'),
+       ('SUP007', '嘉兴恒温冷链用品有限公司', '陆明', '0573-55500107', '嘉兴市秀洲区示例路39号', 1,
+        '供应保温周转箱、冰袋及温度记录仪'),
+       ('SUP008', '南京明仓照明有限公司', '许静', '025-55500108', '南京市江宁区示例路51号', 1,
+        '供应仓库工矿灯、应急灯及感应开关'),
+       ('SUP009', '南通固载物流器材有限公司', '季航', '0513-55500109', '南通市通州区示例路63号', 1,
+        '供应货物捆绑带、防滑垫及护角'),
+       ('SUP010', '合肥净川清洁设备有限公司', '方琳', '0551-55500110', '合肥市蜀山区示例路75号', 1,
+        '供应洗地机、工业吸尘器及替换刷盘');
 
 
 DROP TABLE IF EXISTS `customer`;
-CREATE TABLE `customer` (
-    `customer_id` bigint NOT NULL AUTO_INCREMENT COMMENT '客户ID',
+CREATE TABLE `customer`
+(
+    `customer_id`   bigint                                                 NOT NULL AUTO_INCREMENT COMMENT '客户ID',
     `customer_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '客户名称',
-    `contact` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '联系人',
-    `phone` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '联系电话',
-    `address` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '地址',
-    `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态(0停用 1启用)',
-    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '创建人',
-    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `update_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '更新人',
-    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    `contact`       varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '联系人',
+    `phone`         varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '联系电话',
+    `address`       varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL     DEFAULT NULL COMMENT '地址',
+    `status`        tinyint                                                NOT NULL DEFAULT 1 COMMENT '状态(0停用 1启用)',
+    `create_by`     varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '创建人',
+    `create_time`   datetime                                               NULL     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by`     varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '更新人',
+    `update_time`   datetime                                               NULL     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `remark`        varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL     DEFAULT NULL COMMENT '备注',
     PRIMARY KEY (`customer_id`)
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '客户' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB
+  CHARACTER SET = utf8mb4
+  COLLATE = utf8mb4_bin COMMENT = '客户'
+  ROW_FORMAT = DYNAMIC;
 
 -- 客户示例数据
 INSERT INTO `customer` (`customer_name`, `contact`, `phone`, `address`, `status`, `remark`)
-VALUES
-    ('深圳中科智联电子有限公司', '刘明', '13811112222', '广东省深圳市南山区科技园科苑路15号', 1, '智能硬件合作客户'),
-    ('杭州云路信息技术有限公司', '王芳', '13922223333', '浙江省杭州市西湖区文三路98号', 1, '软件服务客户'),
-    ('成都锦程商贸有限公司', '李建国', '13633334444', '四川省成都市武侯区天府大道北段1700号', 1, '日用百货客户'),
-    ('北京华宇建设工程有限公司', '张德福', '13544445555', '北京市大兴区经济技术开发区荣华中路10号', 1, '项目采购客户'),
-    ('上海禾辰供应链有限公司', '陈晨', '13755556666', '上海市浦东新区张杨路88号', 1, '仓配一体客户'),
-    ('苏州明川精密制造有限公司', '周悦', '13866667777', '江苏省苏州市工业园区星湖街28号', 1, '精密零件客户'),
-    ('南京青禾食品有限公司', '许宁', '13977778888', '江苏省南京市江宁区双龙大道36号', 1, '食品配送客户'),
-    ('武汉远景服饰有限公司', '赵敏', '13688889999', '湖北省武汉市江汉区新华路66号', 1, '服装电商客户'),
-    ('宁波海川进出口有限公司', '吴涛', '13799990000', '浙江省宁波市鄞州区天童南路58号', 0, '暂停合作，待重新确认'),
-    ('合肥新源家居有限公司', '孙静', '13500001111', '安徽省合肥市蜀山区望江西路128号', 1, '家居用品客户');
+VALUES ('深圳中科智联电子有限公司', '刘明', '13811112222', '广东省深圳市南山区科技园科苑路15号', 1, '智能硬件合作客户'),
+       ('杭州云路信息技术有限公司', '王芳', '13922223333', '浙江省杭州市西湖区文三路98号', 1, '软件服务客户'),
+       ('成都锦程商贸有限公司', '李建国', '13633334444', '四川省成都市武侯区天府大道北段1700号', 1, '日用百货客户'),
+       ('北京华宇建设工程有限公司', '张德福', '13544445555', '北京市大兴区经济技术开发区荣华中路10号', 1,
+        '项目采购客户'),
+       ('上海禾辰供应链有限公司', '陈晨', '13755556666', '上海市浦东新区张杨路88号', 1, '仓配一体客户'),
+       ('苏州明川精密制造有限公司', '周悦', '13866667777', '江苏省苏州市工业园区星湖街28号', 1, '精密零件客户'),
+       ('南京青禾食品有限公司', '许宁', '13977778888', '江苏省南京市江宁区双龙大道36号', 1, '食品配送客户'),
+       ('武汉远景服饰有限公司', '赵敏', '13688889999', '湖北省武汉市江汉区新华路66号', 1, '服装电商客户'),
+       ('宁波海川进出口有限公司', '吴涛', '13799990000', '浙江省宁波市鄞州区天童南路58号', 0, '暂停合作，待重新确认'),
+       ('合肥新源家居有限公司', '孙静', '13500001111', '安徽省合肥市蜀山区望江西路128号', 1, '家居用品客户');
 
 -- 商品分类
 DROP TABLE IF EXISTS `goods`;
 DROP TABLE IF EXISTS `goods_category`;
-CREATE TABLE `goods_category` (
-    `category_id` bigint NOT NULL AUTO_INCREMENT COMMENT '分类ID',
-    `parent_id` bigint NOT NULL DEFAULT 0 COMMENT '父分类ID(0=顶级分类)',
+CREATE TABLE `goods_category`
+(
+    `category_id`   bigint                                                 NOT NULL AUTO_INCREMENT COMMENT '分类ID',
+    `parent_id`     bigint                                                 NOT NULL DEFAULT 0 COMMENT '父分类ID(0=顶级分类)',
     `category_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '分类名称',
-    `sort` int NOT NULL DEFAULT 0 COMMENT '显示排序',
-    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    `sort`          int                                                    NOT NULL DEFAULT 0 COMMENT '显示排序',
+    `create_time`   datetime                                               NULL     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `remark`        varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL     DEFAULT NULL COMMENT '备注',
     PRIMARY KEY (`category_id`) USING BTREE
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '商品分类' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB
+  CHARACTER SET = utf8mb4
+  COLLATE = utf8mb4_bin COMMENT = '商品分类'
+  ROW_FORMAT = DYNAMIC;
 
 -- 分类示例数据
 INSERT INTO `goods_category` (`category_id`, `parent_id`, `category_name`, `sort`, `create_time`, `remark`)
-VALUES
-    (13, 1, '电脑配件', 3, '2026-10-30 09:12:00', '键盘、鼠标、内存及硬盘'),
-    (14, 1, '数码设备', 4, '2026-10-30 09:13:00', '相机、摄像机及配套设备'),
-    (15, 4, '服装辅料', 3, '2026-10-30 09:14:00', '纽扣、拉链及缝纫线'),
-    (16, 7, '饮用水', 2, '2026-10-30 09:15:00', '瓶装水及桶装水'),
-    (17, 7, '饮料', 3, '2026-10-30 09:16:00', '果汁、茶饮料及碳酸饮料'),
-    (18, 9, '缓冲材料', 3, '2026-10-30 09:17:00', '气泡膜、珍珠棉及泡沫护角'),
-    (19, 12, '紧固件', 1, '2026-10-30 09:18:00', '螺栓、螺母及垫片'),
-    (20, 12, '电动工具', 2, '2026-10-30 09:19:00', '电钻、角磨机及配套耗材'),
-    (21, 0, '办公用品', 6, '2026-10-30 09:20:00', '日常办公使用的文具和耗材'),
-    (22, 21, '办公文具', 1, '2026-10-30 09:21:00', '签字笔、笔记本及文件夹'),
-    (23, 21, '打印耗材', 2, '2026-10-30 09:22:00', '打印纸、墨盒及硒鼓'),
-    (24, 0, '劳保用品', 7, '2026-10-30 09:23:00', '仓储作业使用的劳动防护用品'),
-    (25, 24, '防护手套', 1, '2026-10-30 09:24:00', '棉纱手套、涂胶手套及防切割手套'),
-    (26, 24, '安全防护', 2, '2026-10-30 09:25:00', '安全帽、安全鞋及反光背心');
+VALUES (13, 1, '电脑配件', 3, '2026-10-30 09:12:00', '键盘、鼠标、内存及硬盘'),
+       (14, 1, '数码设备', 4, '2026-10-30 09:13:00', '相机、摄像机及配套设备'),
+       (15, 4, '服装辅料', 3, '2026-10-30 09:14:00', '纽扣、拉链及缝纫线'),
+       (16, 7, '饮用水', 2, '2026-10-30 09:15:00', '瓶装水及桶装水'),
+       (17, 7, '饮料', 3, '2026-10-30 09:16:00', '果汁、茶饮料及碳酸饮料'),
+       (18, 9, '缓冲材料', 3, '2026-10-30 09:17:00', '气泡膜、珍珠棉及泡沫护角'),
+       (19, 12, '紧固件', 1, '2026-10-30 09:18:00', '螺栓、螺母及垫片'),
+       (20, 12, '电动工具', 2, '2026-10-30 09:19:00', '电钻、角磨机及配套耗材'),
+       (21, 0, '办公用品', 6, '2026-10-30 09:20:00', '日常办公使用的文具和耗材'),
+       (22, 21, '办公文具', 1, '2026-10-30 09:21:00', '签字笔、笔记本及文件夹'),
+       (23, 21, '打印耗材', 2, '2026-10-30 09:22:00', '打印纸、墨盒及硒鼓'),
+       (24, 0, '劳保用品', 7, '2026-10-30 09:23:00', '仓储作业使用的劳动防护用品'),
+       (25, 24, '防护手套', 1, '2026-10-30 09:24:00', '棉纱手套、涂胶手套及防切割手套'),
+       (26, 24, '安全防护', 2, '2026-10-30 09:25:00', '安全帽、安全鞋及反光背心');
 
 -- 商品
-CREATE TABLE `goods` (
-    `goods_id` bigint NOT NULL AUTO_INCREMENT COMMENT '商品ID',
-    `goods_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '商品编码',
-    `goods_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '商品名称',
-    `category_id` bigint NOT NULL COMMENT '商品分类ID',
-    `spec` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '规格型号',
-    `unit` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '基本单位(个/条/盒)',
-    `min_stock` int NOT NULL DEFAULT 0 COMMENT '安全库存下限(低库存预警依据)',
-    `max_stock` int NULL DEFAULT NULL COMMENT '库存上限(超储预警依据，NULL=不设上限)',
-    `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态(0停用 1启用)',
-    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '创建人',
-    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    `update_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '更新人',
-    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+CREATE TABLE `goods`
+(
+    `goods_id`    bigint                                                 NOT NULL AUTO_INCREMENT COMMENT '商品ID',
+    `goods_code`  varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NOT NULL COMMENT '商品编码',
+    `goods_name`  varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '商品名称',
+    `category_id` bigint                                                 NOT NULL COMMENT '商品分类ID',
+    `spec`        varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL     DEFAULT NULL COMMENT '规格型号',
+    `unit`        varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '基本单位(个/条/盒)',
+    `min_stock`   int                                                    NOT NULL DEFAULT 0 COMMENT '安全库存下限(低库存预警依据)',
+    `max_stock`   int                                                    NULL     DEFAULT NULL COMMENT '库存上限(超储预警依据，NULL=不设上限)',
+    `status`      tinyint                                                NOT NULL DEFAULT 1 COMMENT '状态(0停用 1启用)',
+    `create_by`   varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '创建人',
+    `create_time` datetime                                               NULL     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by`   varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NULL     DEFAULT NULL COMMENT '更新人',
+    `update_time` datetime                                               NULL     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `remark`      varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL     DEFAULT NULL COMMENT '备注',
     PRIMARY KEY (`goods_id`) USING BTREE,
-    UNIQUE INDEX `uk_goods_code`(`goods_code`) USING BTREE,
-    INDEX `idx_goods_category`(`category_id`) USING BTREE,
+    UNIQUE INDEX `uk_goods_code` (`goods_code`) USING BTREE,
+    INDEX `idx_goods_category` (`category_id`) USING BTREE,
     CONSTRAINT `fk_goods_category` FOREIGN KEY (`category_id`) REFERENCES `goods_category` (`category_id`)
         ON DELETE RESTRICT ON UPDATE RESTRICT
-) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '商品' ROW_FORMAT = DYNAMIC;
+) ENGINE = InnoDB
+  CHARACTER SET = utf8mb4
+  COLLATE = utf8mb4_bin COMMENT = '商品'
+  ROW_FORMAT = DYNAMIC;
 
 -- 商品示例数据
-INSERT INTO `goods` (`goods_code`, `goods_name`, `category_id`, `spec`, `unit`, `min_stock`, `max_stock`, `status`, `remark`)
-VALUES
-    ('GOODS001', '无线蓝牙鼠标', 13, '蓝牙5.3/黑色', '个', 20, 500, 1, '适用于日常办公'),
-    ('GOODS002', '机械键盘', 13, '87键/红轴/USB-C', '个', 10, 200, 1, '附带USB-C连接线'),
-    ('GOODS003', '固态硬盘', 13, '1TB/M.2/NVMe', '块', 10, 100, 1, '电脑存储配件'),
-    ('GOODS004', '运动相机', 14, '4K/防抖/黑色', '台', 5, 50, 1, '含标准安装配件'),
-    ('GOODS005', '隐形拉链', 15, '32cm/黑色', '条', 100, 5000, 1, '服装辅料'),
-    ('GOODS006', '瓶装饮用水', 16, '550ml×24瓶', '箱', 50, 1000, 1, '整箱存储'),
-    ('GOODS007', '茉莉花茶饮料', 17, '500ml×15瓶', '箱', 30, 500, 1, '常温保存'),
-    ('GOODS008', '气泡膜', 18, '宽50cm/长100m', '卷', 20, 300, 1, '易碎品包装缓冲材料'),
-    ('GOODS009', '六角螺栓', 19, 'M8×30/镀锌/100只', '盒', 20, 800, 1, '标准紧固件'),
-    ('GOODS010', '充电式电钻', 20, '20V/双电池', '套', 5, 100, 1, '含充电器及收纳箱'),
-    ('GOODS011', '中性签字笔', 22, '0.5mm/黑色/12支', '盒', 30, 500, 1, '办公文具'),
-    ('GOODS012', 'A4打印纸', 23, '80g/500张', '包', 50, 1000, 1, '打印复印通用'),
-    ('GOODS013', '棉纱防护手套', 25, '均码/12双', '包', 50, NULL, 1, '常用劳保耗材，不设库存上限'),
-    ('GOODS014', '反光安全背心', 26, 'XL/荧光黄', '件', 10, 200, 0, '停用商品示例');
+INSERT INTO `goods` (`goods_code`, `goods_name`, `category_id`, `spec`, `unit`, `min_stock`, `max_stock`, `status`,
+                     `remark`)
+VALUES ('GOODS001', '无线蓝牙鼠标', 13, '蓝牙5.3/黑色', '个', 20, 500, 1, '适用于日常办公'),
+       ('GOODS002', '机械键盘', 13, '87键/红轴/USB-C', '个', 10, 200, 1, '附带USB-C连接线'),
+       ('GOODS003', '固态硬盘', 13, '1TB/M.2/NVMe', '块', 10, 100, 1, '电脑存储配件'),
+       ('GOODS004', '运动相机', 14, '4K/防抖/黑色', '台', 5, 50, 1, '含标准安装配件'),
+       ('GOODS005', '隐形拉链', 15, '32cm/黑色', '条', 100, 5000, 1, '服装辅料'),
+       ('GOODS006', '瓶装饮用水', 16, '550ml×24瓶', '箱', 50, 1000, 1, '整箱存储'),
+       ('GOODS007', '茉莉花茶饮料', 17, '500ml×15瓶', '箱', 30, 500, 1, '常温保存'),
+       ('GOODS008', '气泡膜', 18, '宽50cm/长100m', '卷', 20, 300, 1, '易碎品包装缓冲材料'),
+       ('GOODS009', '六角螺栓', 19, 'M8×30/镀锌/100只', '盒', 20, 800, 1, '标准紧固件'),
+       ('GOODS010', '充电式电钻', 20, '20V/双电池', '套', 5, 100, 1, '含充电器及收纳箱'),
+       ('GOODS011', '中性签字笔', 22, '0.5mm/黑色/12支', '盒', 30, 500, 1, '办公文具'),
+       ('GOODS012', 'A4打印纸', 23, '80g/500张', '包', 50, 1000, 1, '打印复印通用'),
+       ('GOODS013', '棉纱防护手套', 25, '均码/12双', '包', 50, NULL, 1, '常用劳保耗材，不设库存上限'),
+       ('GOODS014', '反光安全背心', 26, 'XL/荧光黄', '件', 10, 200, 0, '停用商品示例');
 
 
+-- 仓储基础信息
+DROP TABLE IF EXISTS `location`;
+DROP TABLE IF EXISTS `area`;
+DROP TABLE IF EXISTS `warehouse`;
+
+-- 仓库
+CREATE TABLE `warehouse`
+(
+    `warehouse_id`   bigint                                                 NOT NULL AUTO_INCREMENT COMMENT '仓库ID',
+    `warehouse_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NOT NULL COMMENT '仓库编码',
+    `warehouse_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '仓库名称',
+    `address`        varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '仓库地址',
+    `create_time`    datetime                                               NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `remark`         varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`warehouse_id`) USING BTREE,
+    UNIQUE INDEX `uk_warehouse_code` (`warehouse_code` ASC) USING BTREE
+) ENGINE = InnoDB
+  CHARACTER SET = utf8mb4
+  COLLATE = utf8mb4_bin COMMENT = '仓库'
+  ROW_FORMAT = DYNAMIC;
+
+-- 仓库示例数据
+INSERT INTO `warehouse` (`warehouse_id`, `warehouse_code`, `warehouse_name`, `address`, `create_time`, `remark`)
+VALUES (1, 'WH001', '中央仓', '四川省成都市新都区工业大道东段520号', '2026-10-30 09:00:00',
+        '核心枢纽仓，面积最大，处理全省调拨'),
+       (2, 'WH002', '高新分仓', '四川省成都市郫都区高新西区西芯大道', '2026-10-30 09:01:00',
+        '辐射高新区，主要处理电商急件及前置仓补货');
+
+-- 库区
+CREATE TABLE `area`
+(
+    `area_id`      bigint                                                 NOT NULL AUTO_INCREMENT COMMENT '库区ID',
+    `warehouse_id` bigint                                                 NOT NULL COMMENT '所属仓库ID',
+    `area_code`    varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NOT NULL COMMENT '库区编码(仓库内唯一)',
+    `area_name`    varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '库区名称',
+    `area_type`    tinyint                                                NOT NULL COMMENT '库区类型(1存储区 2拣货区 3暂存区 4不合格品区 5退货区)',
+    `create_time`  datetime                                               NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `remark`       varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`area_id`) USING BTREE,
+    INDEX `idx_area_warehouse` (`warehouse_id`),
+    CONSTRAINT `fk_area_warehouse` FOREIGN KEY (`warehouse_id`) REFERENCES `warehouse` (`warehouse_id`) ON DELETE RESTRICT,
+    UNIQUE INDEX `uk_area_code` (`warehouse_id` ASC, `area_code` ASC) USING BTREE
+) ENGINE = InnoDB
+  CHARACTER SET = utf8mb4
+  COLLATE = utf8mb4_bin COMMENT = '库区'
+  ROW_FORMAT = DYNAMIC;
+
+-- 库区示例数据
+INSERT INTO `area` (`area_id`, `warehouse_id`, `area_code`, `area_name`, `area_type`, `create_time`, `remark`)
+VALUES (1, 1, 'A01', '存储一区', 1, '2026-10-30 09:05:00', '存放常温小件商品'),
+       (2, 1, 'A02', '存储二区', 1, '2026-10-30 09:06:00', '存放重货及大件商品'),
+       (3, 1, 'P01', '拣货区', 2, '2026-10-30 09:07:00', '高频次拣货动线，靠近打包台'),
+       (4, 1, 'S01', '收货暂存区', 3, '2026-10-30 09:08:00', '供应商送货临时停放及清点'),
+       (5, 1, 'N01', '不合格品隔离区', 4, '2026-10-30 09:09:00', '待质检及破损商品暂存'),
+       (6, 2, 'B01', '存储区', 1, '2026-10-30 09:10:00', '高新仓综合存储区'),
+       (7, 2, 'R01', '退货处置区', 5, '2026-10-30 09:11:00', '电商退货分拣与二次上架处理');
+
+-- 库位
+CREATE TABLE `location`
+(
+    `location_id`   bigint                                                 NOT NULL AUTO_INCREMENT COMMENT '库位ID',
+    `area_id`       bigint                                                 NOT NULL COMMENT '所属库区ID',
+    `location_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin  NOT NULL COMMENT '库位编码(库区内唯一)',
+    `location_type` tinyint                                                NOT NULL COMMENT '库位类型(1存储 2拣货 3暂存 4不合格)',
+    `create_time`   datetime                                               NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `remark`        varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`location_id`) USING BTREE,
+    INDEX `idx_location_area` (`area_id`),
+    CONSTRAINT `fk_location_area` FOREIGN KEY (`area_id`) REFERENCES `area` (`area_id`) ON DELETE RESTRICT,
+    UNIQUE INDEX `uk_location_code` (`area_id` ASC, `location_code` ASC) USING BTREE
+) ENGINE = InnoDB
+  CHARACTER SET = utf8mb4
+  COLLATE = utf8mb4_bin COMMENT = '库位'
+  ROW_FORMAT = DYNAMIC;
+
+-- 库位示例数据
+INSERT INTO `location` (`location_id`, `area_id`, `location_code`, `location_type`, `create_time`, `remark`)
+VALUES (1, 1, 'A-01-01', 1, '2026-10-30 09:15:00', '左一通道-底层'),
+       (2, 1, 'A-01-02', 1, '2026-10-30 09:16:00', '左一通道-中层'),
+       (3, 1, 'A-01-03', 1, '2026-10-30 09:17:00', '左一通道-顶层'),
+       (4, 2, 'A-02-01', 1, '2026-10-30 09:18:00', '重货区专用地堆位'),
+       (5, 3, 'P-01-01', 2, '2026-10-30 09:19:00', '爆款商品拣货位A'),
+       (6, 3, 'P-01-02', 2, '2026-10-30 09:20:00', '爆款商品拣货位B'),
+       (7, 4, 'S-01-01', 3, '2026-10-30 09:21:00', '临时收货地牛停放位'),
+       (8, 5, 'N-01-01', 4, '2026-10-30 09:22:00', '待退供应商商品存放'),
+       (9, 6, 'B-01-01', 1, '2026-10-30 09:23:00', '高新仓标准货架-底层'),
+       (10, 6, 'B-01-02', 1, '2026-10-30 09:24:00', '高新仓标准货架-二层'),
+       (11, 7, 'R-01-01', 1, '2026-10-30 09:25:00', '退货良品重新上架暂存');
