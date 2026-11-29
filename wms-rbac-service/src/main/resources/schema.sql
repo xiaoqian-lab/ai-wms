@@ -35,3 +35,7 @@ INSERT INTO sys_menu(menu_name,path,permission,sort_order) SELECT '用户管理'
 INSERT INTO sys_menu(menu_name,path,permission,sort_order) SELECT '角色管理','/roles','roles:manage',20 WHERE NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/roles');
 INSERT INTO sys_menu(menu_name,path,permission,sort_order) SELECT '菜单管理','/menus','menus:manage',30 WHERE NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/menus');
 INSERT INTO sys_user_role(user_id,role_id) SELECT u.user_id,r.role_id FROM sys_user u CROSS JOIN sys_role r WHERE u.username='admin' AND r.role_code='admin' AND NOT EXISTS(SELECT 1 FROM sys_user_role ur WHERE ur.user_id=u.user_id AND ur.role_id=r.role_id);
+
+-- 基础数据菜单
+INSERT INTO sys_menu(menu_name,path,permission,sort_order) SELECT '基础数据','/base-data','',40 WHERE NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/base-data');
+INSERT INTO sys_menu(menu_name,path,parent_id,permission,sort_order) SELECT '供应商管理','/suppliers',m.menu_id,'',10 FROM sys_menu m WHERE m.path='/base-data' AND NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/suppliers');

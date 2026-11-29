@@ -31,6 +31,22 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(BaseCode.INVALID_ARGUMENT));
     }
 
+    @ExceptionHandler(org.springframework.dao.DuplicateKeyException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDuplicateKey() {
+        return ResponseEntity.badRequest().body(ApiResponse.error(BaseCode.SUPPLIER_CODE_EXISTS));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleUploadTooLarge() {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+                .body(ApiResponse.error(BaseCode.FILE_TOO_LARGE));
+    }
+
+    @ExceptionHandler(org.springframework.web.multipart.support.MissingServletRequestPartException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingFile() {
+        return ResponseEntity.badRequest().body(ApiResponse.error(BaseCode.INVALID_ARGUMENT.getCode(), "请选择Excel文件，上传字段名为file"));
+    }
+
     /**
      * 业务码约定：前三位为 HTTP 状态码（40001 -> 400，40401 -> 404），
      * 非 4xx/5xx 或无法解析时回退为 500。

@@ -8,6 +8,7 @@ public enum BaseCode implements ResponseCode {
     INVALID_ARGUMENT(40001, "请求参数无效"),
     SUPPLIER_NOT_FOUND(40401, "供应商不存在"),
     SUPPLIER_CODE_EXISTS(40002, "供应商编码已存在"),
+    FILE_TOO_LARGE(41301, "文件过大，请上传不超过5MB的Excel文件"),
     SYSTEM_ERROR(-1, "系统异常，请稍后重试"),
     ;
 
