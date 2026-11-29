@@ -104,8 +104,8 @@ class RbacIntegrationTest {
     String token = json.readTree(response).get("token").asText();
     mvc.perform(get("/api/me").header("Authorization", "Bearer " + token))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.data.menus.length()").value(1))
-        .andExpect(jsonPath("$.data.menus[0].path").value("/menus"));
+        .andExpect(jsonPath("$.data.menus.length()").value(2))
+        .andExpect(jsonPath("$.data.menus[*].path").value(org.hamcrest.Matchers.hasItems("/menus", "/system")));
     mvc.perform(get("/api/users").header("Authorization", "Bearer " + token))
         .andExpect(status().isForbidden());
     mvc.perform(get("/api/menus").header("Authorization", "Bearer " + token))
@@ -140,10 +140,10 @@ class RbacIntegrationTest {
     mvc.perform(delete("/api/users/" + adminId).header("Authorization", "Bearer " + admin))
         .andExpect(status().isForbidden());
     String a =
-        "{\"menuName\":\"工作区\",\"parentId\":0,\"path\":\"/workspace\",\"permission\":\"\",\"sortOrder\":40,\"status\":1}";
+        "{\"menuName\":\"工作区\",\"menuType\":\"D\",\"parentId\":0,\"path\":\"/workspace\",\"permission\":\"\",\"sortOrder\":40,\"status\":1}";
     Long parent = json.readTree(postData("/api/menus", a)).get("data").get("menuId").asLong();
     String b =
-        "{\"menuName\":\"子菜单\",\"parentId\":"
+        "{\"menuName\":\"子菜单\",\"menuType\":\"D\",\"parentId\":"
             + parent
             + ",\"path\":\"/workspace/child\",\"sortOrder\":1,\"status\":1}";
     Long child = json.readTree(postData("/api/menus", b)).get("data").get("menuId").asLong();
@@ -165,7 +165,7 @@ class RbacIntegrationTest {
         json.readTree(
                 postData(
                     "/api/menus",
-                    "{\"menuName\":\"仓库\",\"parentId\":0,\"path\":\"/warehouse\",\"sortOrder\":50,\"status\":1}"))
+                    "{\"menuName\":\"仓库\",\"menuType\":\"D\",\"parentId\":0,\"path\":\"/warehouse\",\"sortOrder\":50,\"status\":1}"))
             .get("data")
             .get("menuId")
             .asLong();
@@ -217,4 +217,26 @@ class RbacIntegrationTest {
     mvc.perform(delete("/api/menus/" + system).header("Authorization", "Bearer " + admin))
         .andExpect(status().isForbidden());
   }
+  @Test
+  void savesMenuDisplayFieldsAndRejectsInvalidParents() throws Exception {
+    Long parent = json.readTree(postData("/api/menus",
+        "{\"menuName\":\"基础目录\",\"path\":\"/test-directory\",\"parentId\":0,\"menuType\":\"D\",\"icon\":\"Folder\",\"sortOrder\":2,\"status\":1}"))
+        .get("data").get("menuId").asLong();
+    String childBody = "{\"menuName\":\"业务菜单\",\"path\":\"/test-business\",\"parentId\":"+parent+
+        ",\"menuType\":\"M\",\"icon\":\"OfficeBuilding\",\"component\":\"wms/supplier/index\",\"sortOrder\":1,\"status\":1}";
+    Long child = json.readTree(postData("/api/menus", childBody)).get("data").get("menuId").asLong();
+    assertThat(menus.selectById(child).getIcon()).isEqualTo("OfficeBuilding");
+    assertThat(menus.selectById(child).getComponent()).isEqualTo("wms/supplier/index");
+    assertThat(menus.selectById(child).getMenuType()).isEqualTo("M");
+    mvc.perform(post("/api/menus").header("Authorization", "Bearer " + admin).contentType(MediaType.APPLICATION_JSON)
+        .content(childBody.replace("/test-business", "/invalid-parent").replace("\"parentId\":"+parent, "\"parentId\":"+child)))
+        .andExpect(status().isBadRequest());
+    mvc.perform(post("/api/menus").header("Authorization", "Bearer " + admin).contentType(MediaType.APPLICATION_JSON)
+        .content(childBody.replace("/test-business", "/invalid-component").replace("wms/supplier/index", "../secret")))
+        .andExpect(status().isBadRequest());
+    mvc.perform(put("/api/menus/"+parent).header("Authorization", "Bearer " + admin).contentType(MediaType.APPLICATION_JSON)
+        .content("{\"menuName\":\"基础目录\",\"path\":\"/test-directory\",\"parentId\":0,\"menuType\":\"M\",\"sortOrder\":2,\"status\":1}"))
+        .andExpect(status().isBadRequest());
+  }
+
 }

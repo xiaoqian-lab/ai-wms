@@ -247,6 +247,13 @@ public class RbacService {
             && input.getPath().matches("/(?!/)[a-zA-Z0-9/_-]+")
             && !Set.of("/login", "/register", "/index").contains(input.getPath()));
     check(input.getPermission() == null || input.getPermission().length() <= 100);
+    String menuType = input.getMenuType() == null ? "M" : input.getMenuType();
+    check(Set.of("D", "M").contains(menuType));
+    check(input.getIcon() == null || input.getIcon().matches("[A-Za-z0-9]{0,64}"));
+    check(input.getComponent() == null || input.getComponent().isEmpty()
+        || input.getComponent().matches("[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*"));
+    check(!"D".equals(menuType) || input.getComponent() == null || input.getComponent().isBlank());
+    check(input.getComponent() == null || input.getComponent().length() <= 200);
     status(input.getStatus());
     check(input.getParentId() != null && input.getParentId() >= 0 && input.getSortOrder() != null);
     if (id != null) {
@@ -256,7 +263,8 @@ public class RbacService {
           && (!old.getPath().equals(input.getPath())
               || !Objects.equals(old.getPermission(), input.getPermission())
               || input.getStatus() != 1
-              || input.getParentId() != 0)) throw new UserException(BaseCode.SYSTEM_MENU_PROTECTED);
+              || !Objects.equals(input.getParentId(), old.getParentId())
+              || !"M".equals(menuType))) throw new UserException(BaseCode.SYSTEM_MENU_PROTECTED);
     }
     if (menus.selectCount(
             new LambdaQueryWrapper<Menu>()
@@ -265,6 +273,13 @@ public class RbacService {
         > 0) throw new UserException(BaseCode.DUPLICATE_RESOURCE);
     Set<Long> seen = new HashSet<>();
     if (id != null) seen.add(id);
+    if (input.getParentId() != 0) {
+      Menu directParent = menus.selectById(input.getParentId());
+      check(directParent != null && "D".equals(directParent.getMenuType()));
+    }
+    if (id != null && "M".equals(menuType)) {
+      check(menus.selectCount(new LambdaQueryWrapper<Menu>().eq(Menu::getParentId, id)) == 0);
+    }
     Long parent = input.getParentId();
     while (parent != 0) {
       check(seen.add(parent));
@@ -278,7 +293,11 @@ public class RbacService {
     m.setPath(input.getPath());
     m.setParentId(input.getParentId());
     m.setPermission(input.getPermission());
+    check(input.getSortOrder() >= 0);
     m.setSortOrder(input.getSortOrder());
+    m.setMenuType(menuType);
+    m.setIcon(input.getIcon() == null ? "" : input.getIcon());
+    m.setComponent("D".equals(menuType) || input.getComponent() == null ? "" : input.getComponent());
     m.setStatus(input.getStatus());
     if (id == null) menus.insert(m);
     else menus.updateById(m);
