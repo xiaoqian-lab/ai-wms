@@ -1,6 +1,8 @@
 package org.example.enums;
 
-public enum BaseCode {
+import org.example.common.ResponseCode;
+
+public enum BaseCode implements ResponseCode {
 
     SUCCESS(0, "OK"),
     INVALID_ARGUMENT(40001, "请求参数无效"),
@@ -11,34 +13,32 @@ public enum BaseCode {
 
     private final Integer code;
 
-    private String msg = "";
+    private final String msg;
 
     BaseCode(Integer code, String msg) {
         this.code = code;
         this.msg = msg;
     }
 
+    @Override
     public Integer getCode() {
         return this.code;
     }
 
+    @Override
     public String getMsg() {
         return this.msg == null ? "" : this.msg;
     }
 
     public static String getMsg(Integer code) {
-        for (BaseCode re : BaseCode.values()) {
-            if (re.code.intValue() == code.intValue()) {
-                return re.msg;
-            }
-        }
-        return "";
+        BaseCode baseCode = getRc(code);
+        return baseCode == null ? "" : baseCode.getMsg();
     }
 
     public static BaseCode getRc(Integer code) {
-        for (BaseCode re : BaseCode.values()) {
-            if (re.code.intValue() == code.intValue()) {
-                return re;
+        for (BaseCode baseCode : values()) {
+            if (baseCode.code.equals(code)) {
+                return baseCode;
             }
         }
         return null;
