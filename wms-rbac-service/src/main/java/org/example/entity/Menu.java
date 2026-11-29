@@ -17,4 +17,8 @@ public class Menu extends BaseTableData {
   private String path;
   private String permission;
   private Integer sortOrder;
+  // D：目录，M：菜单
+  private String menuType;
+  private String icon;
+  private String component;
 }

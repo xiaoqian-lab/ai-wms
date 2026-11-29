@@ -1,4 +1,4 @@
-import { loginSessionKey, logout } from '@/stores/authState'
+import { getToken, expireSession } from '@/stores/authState'
 
 // 统一请求封装：兼容仓储和认证服务的响应格式，文件接口返回 Blob。
 export default async function request({ url, method = 'get', params, data, responseType, baseURL = '/base' }) {
@@ -6,7 +6,7 @@ export default async function request({ url, method = 'get', params, data, respo
     for (const [key, value] of Object.entries(params || {})) {
         if (value !== undefined && value !== null && value !== '') query.set(key, value)
     }
-    const token = sessionStorage.getItem(loginSessionKey)
+    const token = getToken()
     const multipart = data instanceof FormData
     let response
     try {
@@ -26,7 +26,7 @@ export default async function request({ url, method = 'get', params, data, respo
     }
     const result = await response.json().catch(() => null)
     if (!response.ok || result?.code !== (baseURL === '/api' ? 200 : 0)) {
-        if (baseURL === '/api' && response.status === 401 && url !== '/sessions') logout()
+        if (response.status === 401 && url !== '/sessions') expireSession(token)
         throw new Error(result?.message || result?.msg || '操作失败，请稍后重试')
     }
     if (responseType === 'blob') throw new Error('导出失败，服务未返回 Excel 文件')

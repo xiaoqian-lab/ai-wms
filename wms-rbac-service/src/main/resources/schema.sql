@@ -18,6 +18,9 @@ CREATE TABLE IF NOT EXISTS sys_role (
 CREATE TABLE IF NOT EXISTS sys_menu (
  menu_id BIGINT AUTO_INCREMENT PRIMARY KEY, parent_id BIGINT NOT NULL DEFAULT 0,
  menu_name VARCHAR(64) NOT NULL, path VARCHAR(200) NOT NULL UNIQUE,
+ menu_type VARCHAR(1) NOT NULL DEFAULT 'M',
+ icon VARCHAR(64) NOT NULL DEFAULT '',
+ component VARCHAR(200) NOT NULL DEFAULT '',
  permission VARCHAR(100), sort_order INT NOT NULL DEFAULT 0, status TINYINT NOT NULL DEFAULT 1,
  create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
  update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -36,7 +39,7 @@ INSERT INTO sys_menu(menu_name,path,permission,sort_order) SELECT '角色管理'
 INSERT INTO sys_menu(menu_name,path,permission,sort_order) SELECT '菜单管理','/menus','menus:manage',30 WHERE NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/menus');
 INSERT INTO sys_user_role(user_id,role_id) SELECT u.user_id,r.role_id FROM sys_user u CROSS JOIN sys_role r WHERE u.username='admin' AND r.role_code='admin' AND NOT EXISTS(SELECT 1 FROM sys_user_role ur WHERE ur.user_id=u.user_id AND ur.role_id=r.role_id);
 
--- 基础数据菜单
+-- 基础数据菜单：管理员自动可见，其他角色在角色管理中授权。
 INSERT INTO sys_menu(menu_name,path,permission,sort_order) SELECT '基础数据','/base-data','',40 WHERE NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/base-data');
 INSERT INTO sys_menu(menu_name,path,parent_id,permission,sort_order) SELECT '供应商管理','/suppliers',m.menu_id,'',10 FROM sys_menu m WHERE m.path='/base-data' AND NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/suppliers');
 INSERT INTO sys_menu(menu_name,path,parent_id,permission,sort_order) SELECT '客户管理','/customers',m.menu_id,'',20 FROM sys_menu m WHERE m.path='/base-data' AND NOT EXISTS(SELECT 1 FROM sys_menu WHERE path='/customers');

@@ -47,7 +47,7 @@ test('actual API sends multipart without overriding browser boundary',async t=>{
  globalThis.sessionStorage={getItem:()=>null}
  t.mock.method(globalThis,'fetch',async(url,options)=>{sent={url,options};return new Response(JSON.stringify({code:0,data:{success:1,failed:0,errors:[]}}),{headers:{'Content-Type':'application/json'}})})
  let requestSource=await readFile(new URL('../src/utils/request.js',import.meta.url),'utf8')
- requestSource=requestSource.replace("import { loginSessionKey, logout } from '@/stores/authState'", "const loginSessionKey='test';const logout=()=>{}")
+ requestSource=requestSource.replace("import { getToken, expireSession } from '@/stores/authState'", "const getToken=()=>null;const expireSession=()=>{}")
  const requestUrl='data:text/javascript;base64,'+Buffer.from(requestSource).toString('base64')
  let apiSource=await readFile(new URL('../src/api/supplier.js',import.meta.url),'utf8')
  apiSource=apiSource.replace("'@/utils/request'",JSON.stringify(requestUrl))

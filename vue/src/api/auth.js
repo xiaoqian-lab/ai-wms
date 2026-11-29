@@ -1,5 +1,5 @@
 import request from '@/utils/request'
-import { loginSessionKey, session } from '@/stores/authState'
+import { setToken, session } from '@/stores/authState'
 
 export { loginSessionKey, session, logout } from '@/stores/authState'
 
@@ -53,6 +53,6 @@ export function can(permission) {
 
 export async function submitCredentials(path, data) {
     const result = await login(data)
-    sessionStorage.setItem(loginSessionKey, result.token)
+    setToken(result.token)
     return result
 }
