@@ -99,7 +99,8 @@ test('route guard skips login for valid sessions and redirects on expiration', a
     let guard
     const redirects = []
     const router = {currentRoute:{value:{path:'/suppliers'}},beforeEach:fn=>guard=fn,replace:path=>redirects.push(path)}
-    globalThis.__guardTest = {router, ...state, loadMe:async()=>{state.session.user={admin:true,menus:[]}}}
+    let currentUser = {admin:true,menus:[]}
+    globalThis.__guardTest = {router, ...state, loadMe:async()=>{state.session.user=currentUser}}
     globalThis.window = {addEventListener:()=>{}}
     let guardSource = await readFile(new URL('../src/premission.js', import.meta.url), 'utf8')
     guardSource = guardSource.replace(/^import .*$/gm, '')
@@ -109,6 +110,11 @@ test('route guard skips login for valid sessions and redirects on expiration', a
     state.setToken(token(now/1000+60))
     assert.equal(await guard({path:'/login'}), '/index')
     assert.equal(await guard({path:'/suppliers'}), true)
+    assert.equal(await guard({path:'/customers'}), true)
+    currentUser = {admin:false,menus:[]}
+    assert.equal(await guard({path:'/customers'}), '/index')
+    currentUser = {admin:false,menus:[{path:'/customers'}]}
+    assert.equal(await guard({path:'/customers'}), true)
     now += 60000
     timer()
     assert.deepEqual(redirects, ['/login'])

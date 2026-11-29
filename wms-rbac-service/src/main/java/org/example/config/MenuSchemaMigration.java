@@ -47,7 +47,7 @@ public class MenuSchemaMigration implements ApplicationRunner {
     }
 
     private void fillBuiltInDefaults() {
-        String[][] defaults = {{"/index","HomeFilled","system/index"},{"/system","Setting",""},{"/base-data","Collection",""},{"/suppliers","OfficeBuilding","wms/supplier/index"},{"/users","User","system/user/index"},{"/roles","UserFilled","system/role/index"},{"/menus","Grid","system/menu/index"}};
+        String[][] defaults = {{"/index","HomeFilled","system/index"},{"/system","Setting",""},{"/base-data","Collection",""},{"/suppliers","OfficeBuilding","wms/supplier/index"},{"/customers","User","wms/customer/index"},{"/users","User","system/user/index"},{"/roles","UserFilled","system/role/index"},{"/menus","Grid","system/menu/index"}};
         for (var item : defaults) {
             jdbc.update("UPDATE sys_menu SET icon=? WHERE path=? AND (icon IS NULL OR TRIM(icon)='')", item[1], item[0]);
             jdbc.update("UPDATE sys_menu SET component=? WHERE path=? AND (component IS NULL OR TRIM(component)='')", item[2], item[0]);

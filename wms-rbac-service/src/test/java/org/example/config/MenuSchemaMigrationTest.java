@@ -14,8 +14,11 @@ class MenuSchemaMigrationTest {
         jdbc.update("INSERT INTO sys_menu(menu_name,path,permission) VALUES('菜单管理','/menus','menus:manage')");
         Long child = jdbc.queryForObject("SELECT menu_id FROM sys_menu WHERE path='/menus'", Long.class);
         jdbc.update("INSERT INTO sys_role_menu VALUES(1,?)",child);
+        jdbc.update("INSERT INTO sys_menu(menu_name,path,permission) VALUES('客户管理','/customers','')");
         var migration = new MenuSchemaMigration(jdbc);
         migration.run(null);
+        assertThat(jdbc.queryForObject("SELECT icon FROM sys_menu WHERE path='/customers'",String.class)).isEqualTo("User");
+        assertThat(jdbc.queryForObject("SELECT component FROM sys_menu WHERE path='/customers'",String.class)).isEqualTo("wms/customer/index");
         Long parent = jdbc.queryForObject("SELECT menu_id FROM sys_menu WHERE path='/system'",Long.class);
         assertThat(jdbc.queryForObject("SELECT parent_id FROM sys_menu WHERE menu_id=?",Long.class,child)).isEqualTo(parent);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM sys_role_menu WHERE role_id=1 AND menu_id=?",Integer.class,parent)).isEqualTo(1);

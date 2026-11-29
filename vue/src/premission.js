@@ -24,6 +24,6 @@ router.beforeEach(async to => {
  if (to.path === '/login') return token ? '/index' : true
  if (!token) return '/login'
  try { await loadMe() } catch { return getToken() ? true : '/login' }
- if (to.path !== '/index' && !(session.user.admin && to.path === '/suppliers') && !session.user.menus.some(m => m.path === to.path)) return '/index'
+ if (to.path !== '/index' && !(session.user.admin && ['/suppliers', '/customers'].includes(to.path)) && !session.user.menus.some(m => m.path === to.path)) return '/index'
  return true
 })
