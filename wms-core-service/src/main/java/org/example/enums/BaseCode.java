@@ -9,6 +9,12 @@ public enum BaseCode implements ResponseCode {
     SUPPLIER_NOT_FOUND(40401, "供应商不存在"),
     SUPPLIER_CODE_EXISTS(40002, "供应商编码已存在"),
     CUSTOMER_NOT_FOUND(40402, "客户不存在"),
+    GOODS_CATEGORY_NOT_FOUND(40403, "商品分类不存在"),
+    GOODS_CATEGORY_HAS_CHILDREN(40003, "存在子分类，不能删除"),
+    GOODS_CATEGORY_NAME_EXISTS(40004, "同一父级下分类名称已存在"),
+    GOODS_NOT_FOUND(40404, "商品不存在"),
+    GOODS_CODE_EXISTS(40005, "商品编码已存在"),
+    GOODS_CATEGORY_HAS_GOODS(40006, "分类下存在商品，不能删除"),
     FILE_TOO_LARGE(41301, "文件过大，请上传不超过5MB的Excel文件"),
     SYSTEM_ERROR(-1, "系统异常，请稍后重试"),
     ;

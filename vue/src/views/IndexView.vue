@@ -5,11 +5,10 @@
       <el-menu router :default-active="route.path" background-color="#183e37" text-color="#dce9df"
                active-text-color="#e3eea8">
         <el-menu-item index="/index"><MenuIcon name="HomeFilled"/><span>工作台</span></el-menu-item>
-        <el-sub-menu v-if="session.user?.admin || session.user?.menus.some(m => ['/suppliers', '/customers'].includes(m.path))"
+        <el-sub-menu v-if="baseNodes.length"
                      index="base-data">
           <template #title><MenuIcon name="Collection"/><span>基础数据</span></template>
-          <el-menu-item v-if="session.user?.admin || session.user?.menus.some(m => m.path === '/suppliers')" index="/suppliers"><MenuIcon name="OfficeBuilding"/><span>供应商管理</span></el-menu-item>
-          <el-menu-item v-if="session.user?.admin || session.user?.menus.some(m => m.path === '/customers')" index="/customers"><MenuIcon name="User"/><span>客户管理</span></el-menu-item>
+          <MenuBranch v-for="node in baseNodes" :key="node.menuId" :node="node" />
         </el-sub-menu>
         <MenuBranch v-for="node in navigation" :key="node.menuId" :node="node"/>
       </el-menu>
@@ -156,6 +155,7 @@ import {api, session, can, loadMe, logout} from '@/api/auth'
 import {getToken} from '@/stores/authState'
 import MenuBranch from '@/components/MenuBranch.vue'
 import MenuIcon from '@/components/MenuIcon.vue'
+import { baseDataMenus } from '@/utils/baseDataMenus'
 import MenuManagement from '@/components/MenuManagement.vue'
 
 const route = useRoute(), router = useRouter()
@@ -179,7 +179,13 @@ function tree(list) {
   return roots
 }
 
-const navigation = computed(() => tree((session.user?.menus || []).filter(m => !['/base-data', '/suppliers', '/customers'].includes(m.path)))),
+const baseNodes = computed(() => baseDataMenus(session.user?.menus || []))
+const navigation = computed(() => {
+  const ids = new Set()
+  function collect(nodes) { for (const node of nodes) { ids.add(node.menuId); collect(node.children || []) } }
+  collect(baseNodes.value)
+  return tree((session.user?.menus || []).filter(m => m.path !== '/base-data' && !ids.has(m.menuId)))
+}),
     menuTree = computed(() => tree(menus.value))
 const filtered = computed(() => rows.value.filter(r => [r[nameKey.value], r.roleCode, r.path].some(v => String(v || '').toLowerCase().includes(search.value.toLowerCase()))))
 const visibleRows = computed(() => filtered.value.slice((page.value - 1) * 10, page.value * 10))

@@ -1,21 +1,8 @@
 <template>
   <div class="supplier-shell">
-    <header><strong>▣ 智能WMS仓储系统</strong>
-      <nav>
-        <el-button text @click="router.push('/index')">首页</el-button>
-        <el-button type="primary">基础数据</el-button>
-        <el-button text @click="router.push('/index')">系统管理</el-button>
-      </nav>
-      <span class="account">您好：{{ session.user?.username }}</span>
-      <el-button text @click="signOut">退出登录</el-button>
-    </header>
+    <WmsHeader />
     <div class="body">
-      <aside>
-        <el-menu default-active="supplier">
-          <el-menu-item @click="router.push('/suppliers')" index="supplier"><MenuIcon name="OfficeBuilding"/><span>供应商管理</span></el-menu-item>
-          <el-menu-item @click="router.push('/customers')" index="customer"><MenuIcon name="User"/><span>客户管理</span></el-menu-item>
-        </el-menu>
-      </aside>
+      <BaseDataSidebar />
       <main>
         <el-breadcrumb separator="/">
           <el-breadcrumb-item>首页</el-breadcrumb-item>
@@ -76,8 +63,8 @@
               </template>
             </el-table-column>
             <el-table-column prop="remark" label="备注" min-width="160" show-overflow-tooltip/>
-            <el-table-column label="创建时间" width="190">
-              <template #default="{row}">{{ row.createTime?.replace('T', ' ') || '—' }}</template>
+            <el-table-column label="创建时间" width="240">
+              <template #default="{row}"><span style="white-space: nowrap">{{ row.createTime?.replace('T', ' ') || '—' }}</span></template>
             </el-table-column>
             <el-table-column label="操作" width="200" fixed="right">
               <template #default="{row}">
@@ -157,11 +144,10 @@
 </template>
 <script setup>
 import {nextTick, onMounted, ref} from 'vue'
-import {useRouter} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import {Download, Upload} from '@element-plus/icons-vue'
-import MenuIcon from '@/components/MenuIcon.vue'
-import {session, logout} from '@/api/auth'
+import BaseDataSidebar from '@/components/BaseDataSidebar.vue'
+import WmsHeader from '@/components/WmsHeader.vue'
 import {
   listSuppliers,
   selectSupplierById,
@@ -174,7 +160,7 @@ import {
   importSuppliers
 } from '@/api/supplier'
 
-const router = useRouter(), rows = ref([]), selected = ref([]), total = ref(0), page = ref(1), size = ref(10)
+const rows = ref([]), selected = ref([]), total = ref(0), page = ref(1), size = ref(10)
 const filters = ref({supplierCode: '', supplierName: '', contact: '', status: ''})
 let applied = {}, version = 0
 const loading = ref(false), busy = ref(false), error = ref(''), editing = ref(false), saving = ref(false),
@@ -444,16 +430,9 @@ async function handleExport() {
   }
 }
 
-function signOut() {
-  logout();
-  router.replace('/login')
-}
-
 onMounted(load)
 </script>
 <style scoped>
-aside :deep(.menu-svg-icon){font-size:24px;margin-right:12px}
-
 .import-guide{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
 .import-guide p,.import-file p,.import-result p{font-size:15px;line-height:1.7;color:#64748b}
 .import-file{border:1px dashed #b6c9de;border-radius:10px;background:#f7faff;padding:20px;margin:20px 0}
@@ -476,76 +455,9 @@ aside :deep(.menu-svg-icon){font-size:24px;margin-right:12px}
   --supplier-row-height: clamp(58px, calc((100dvh - 420px) / 10), 88px);
 }
 
-header {
-  height: 88px;
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  padding: 0 28px;
-  background: white;
-  border-bottom: 1px solid #e2e8f0
-}
-
-header strong {
-  color: #258bd2;
-  font-size: 26px;
-  white-space: nowrap;
-  letter-spacing: .02em
-}
-
-nav {
-  display: flex;
-  align-items: center;
-  gap: 18px
-}
-
-header nav .el-button {
-  height: 52px;
-  min-width: 108px;
-  padding: 0 26px;
-  font-size: 20px;
-  font-weight: 600;
-  border-radius: 8px
-}
-
-header nav .el-button + .el-button {
-  margin-left: 0
-}
-
-.account {
-  margin-left: auto;
-  font-size: 16px
-}
-
 .body {
   display: flex;
-  min-height: calc(100vh - 89px)
-}
-
-aside {
-  width: 240px;
-  flex-shrink: 0;
-  background: white;
-  border-right: 1px solid #e2e8f0;
-  padding-top: 18px
-}
-
-.el-menu {
-  border: 0
-}
-
-.el-menu-item {
-  font-size: 20px;
-  height: 68px;
-  line-height: 68px;
-  margin: 0 12px;
-  padding: 0 22px;
-  border-radius: 8px
-}
-
-.el-menu-item.is-active {
-  background: #edf6ff;
-  font-weight: 600
+  min-height: calc(100vh - 88px)
 }
 
 main {
@@ -675,7 +587,7 @@ h1 {
 }
 
 :deep(.el-table) {
-  font-size: 16px;
+  font-size: 18px;
   --el-table-header-bg-color: #f1f5fa;
   --el-table-header-text-color: #475569;
   --el-table-text-color: #334155;
@@ -733,55 +645,12 @@ h1 {
     padding: 28px
   }
 
-  header {
-    height: 96px
-  }
-
-  header strong {
-    font-size: 28px
-  }
-
-  header nav .el-button {
-    height: 56px;
-    font-size: 21px;
-    min-width: 120px
-  }
-
   .body {
-    min-height: calc(100vh - 97px)
-  }
-
-  aside {
-    width: 260px
-  }
-
-  .el-menu-item {
-    font-size: 21px;
-    height: 72px;
-    line-height: 72px
+    min-height: calc(100vh - 96px)
   }
 }
 
 @media (max-width: 1100px) {
-  header {
-    gap: 14px;
-    padding: 0 18px
-  }
-
-  header strong {
-    font-size: 20px
-  }
-
-  header nav .el-button {
-    padding: 0 18px;
-    min-width: 92px;
-    font-size: 18px
-  }
-
-  aside {
-    width: 210px
-  }
-
   main {
     padding: 18px
   }
@@ -800,31 +669,6 @@ h1 {
 }
 
 @media (max-width: 800px) {
-  header {
-    gap: 10px;
-    padding: 14px;
-    height: auto;
-    flex-wrap: wrap
-  }
-
-  header strong {
-    font-size: 19px
-  }
-
-  .account {
-    margin-left: 0
-  }
-
-  aside {
-    width: 184px
-  }
-
-  .el-menu-item {
-    font-size: 18px;
-    margin: 0 8px;
-    padding: 0 16px
-  }
-
   main {
     padding: 12px
   }
@@ -858,29 +702,6 @@ h1 {
 @media (max-width: 560px) {
   .body {
     display: block
-  }
-
-  aside {
-    width: auto;
-    padding: 0;
-    border-right: 0;
-    border-bottom: 1px solid #e2e8f0
-  }
-
-  .el-menu-item {
-    height: 56px;
-    line-height: 56px
-  }
-
-  header nav {
-    gap: 8px;
-    flex-wrap: wrap
-  }
-
-  header nav .el-button {
-    height: 46px;
-    min-width: 84px;
-    padding: 0 14px
   }
 
   .panel-heading {

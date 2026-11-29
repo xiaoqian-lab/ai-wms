@@ -22,10 +22,7 @@ VALUES
     ('SUP001', '上海青禾包装有限公司', '陈敏', '021-55500101', '上海市嘉定区示例路18号', 1, '供应纸箱、封箱胶带及缓冲材料'),
     ('SUP002', '苏州云栈仓储设备有限公司', '周凯', '0512-55500102', '苏州市吴中区示例路26号', 1, '供应货架、周转箱及托盘'),
     ('SUP003', '杭州智签电子有限公司', '林悦', '0571-55500103', '杭州市余杭区示例路35号', 1, '供应条码打印机、标签纸及扫码设备'),
-    ('SUP004', '宁波安勤劳保用品有限公司', '吴宁', '0574-55500104', '宁波市鄞州区示例路42号', 1, '供应防护手套、安全鞋及反光背心');
-
-INSERT INTO `supplier` (`supplier_code`, `supplier_name`, `contact`, `phone`, `address`, `status`, `remark`)
-VALUES
+    ('SUP004', '宁波安勤劳保用品有限公司', '吴宁', '0574-55500104', '宁波市鄞州区示例路42号', 1, '供应防护手套、安全鞋及反光背心'),
     ('SUP005', '无锡衡准称重设备有限公司', '顾扬', '0510-55500105', '无锡市锡山区示例路16号', 1, '供应电子台秤、地磅及校准砝码'),
     ('SUP006', '常州运捷搬运设备有限公司', '沈佳', '0519-55500106', '常州市武进区示例路28号', 1, '供应手动叉车、液压升降台及配套脚轮'),
     ('SUP007', '嘉兴恒温冷链用品有限公司', '陆明', '0573-55500107', '嘉兴市秀洲区示例路39号', 1, '供应保温周转箱、冰袋及温度记录仪'),
@@ -64,7 +61,8 @@ VALUES
     ('宁波海川进出口有限公司', '吴涛', '13799990000', '浙江省宁波市鄞州区天童南路58号', 0, '暂停合作，待重新确认'),
     ('合肥新源家居有限公司', '孙静', '13500001111', '安徽省合肥市蜀山区望江西路128号', 1, '家居用品客户');
 
--- 商品分类；截图中被裁切的备注暂用 NULL。
+-- 商品分类
+DROP TABLE IF EXISTS `goods`;
 DROP TABLE IF EXISTS `goods_category`;
 CREATE TABLE `goods_category` (
     `category_id` bigint NOT NULL AUTO_INCREMENT COMMENT '分类ID',
@@ -79,18 +77,6 @@ CREATE TABLE `goods_category` (
 -- 分类示例数据
 INSERT INTO `goods_category` (`category_id`, `parent_id`, `category_name`, `sort`, `create_time`, `remark`)
 VALUES
-    (1, 0, '电子产品', 1, '2026-10-30 09:00:00', NULL),
-    (2, 1, '手机配件', 1, '2026-10-30 09:01:00', NULL),
-    (3, 1, '电子元器件', 2, '2026-10-30 09:02:00', NULL),
-    (4, 0, '服装面料', 2, '2026-10-30 09:03:00', NULL),
-    (5, 4, '梭织面料', 1, '2026-10-30 09:04:00', NULL),
-    (6, 4, '针织面料', 2, '2026-10-30 09:05:00', NULL),
-    (7, 0, '食品饮料', 3, '2026-10-30 09:06:00', NULL),
-    (8, 7, '休闲食品', 1, '2026-10-30 09:07:00', NULL),
-    (9, 0, '包装耗材', 4, '2026-10-30 09:08:00', NULL),
-    (10, 9, '纸箱纸盒', 1, '2026-10-30 09:09:00', NULL),
-    (11, 9, '缠绕膜胶带', 2, '2026-10-30 09:10:00', NULL),
-    (12, 0, '五金机电', 5, '2026-10-30 09:11:00', NULL),
     (13, 1, '电脑配件', 3, '2026-10-30 09:12:00', '键盘、鼠标、内存及硬盘'),
     (14, 1, '数码设备', 4, '2026-10-30 09:13:00', '相机、摄像机及配套设备'),
     (15, 4, '服装辅料', 3, '2026-10-30 09:14:00', '纽扣、拉链及缝纫线'),
@@ -105,3 +91,46 @@ VALUES
     (24, 0, '劳保用品', 7, '2026-10-30 09:23:00', '仓储作业使用的劳动防护用品'),
     (25, 24, '防护手套', 1, '2026-10-30 09:24:00', '棉纱手套、涂胶手套及防切割手套'),
     (26, 24, '安全防护', 2, '2026-10-30 09:25:00', '安全帽、安全鞋及反光背心');
+
+-- 商品
+CREATE TABLE `goods` (
+    `goods_id` bigint NOT NULL AUTO_INCREMENT COMMENT '商品ID',
+    `goods_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '商品编码',
+    `goods_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '商品名称',
+    `category_id` bigint NOT NULL COMMENT '商品分类ID',
+    `spec` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '规格型号',
+    `unit` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '基本单位(个/条/盒)',
+    `min_stock` int NOT NULL DEFAULT 0 COMMENT '安全库存下限(低库存预警依据)',
+    `max_stock` int NULL DEFAULT NULL COMMENT '库存上限(超储预警依据，NULL=不设上限)',
+    `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态(0停用 1启用)',
+    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '创建人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '更新人',
+    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`goods_id`) USING BTREE,
+    UNIQUE INDEX `uk_goods_code`(`goods_code`) USING BTREE,
+    INDEX `idx_goods_category`(`category_id`) USING BTREE,
+    CONSTRAINT `fk_goods_category` FOREIGN KEY (`category_id`) REFERENCES `goods_category` (`category_id`)
+        ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '商品' ROW_FORMAT = DYNAMIC;
+
+-- 商品示例数据
+INSERT INTO `goods` (`goods_code`, `goods_name`, `category_id`, `spec`, `unit`, `min_stock`, `max_stock`, `status`, `remark`)
+VALUES
+    ('GOODS001', '无线蓝牙鼠标', 13, '蓝牙5.3/黑色', '个', 20, 500, 1, '适用于日常办公'),
+    ('GOODS002', '机械键盘', 13, '87键/红轴/USB-C', '个', 10, 200, 1, '附带USB-C连接线'),
+    ('GOODS003', '固态硬盘', 13, '1TB/M.2/NVMe', '块', 10, 100, 1, '电脑存储配件'),
+    ('GOODS004', '运动相机', 14, '4K/防抖/黑色', '台', 5, 50, 1, '含标准安装配件'),
+    ('GOODS005', '隐形拉链', 15, '32cm/黑色', '条', 100, 5000, 1, '服装辅料'),
+    ('GOODS006', '瓶装饮用水', 16, '550ml×24瓶', '箱', 50, 1000, 1, '整箱存储'),
+    ('GOODS007', '茉莉花茶饮料', 17, '500ml×15瓶', '箱', 30, 500, 1, '常温保存'),
+    ('GOODS008', '气泡膜', 18, '宽50cm/长100m', '卷', 20, 300, 1, '易碎品包装缓冲材料'),
+    ('GOODS009', '六角螺栓', 19, 'M8×30/镀锌/100只', '盒', 20, 800, 1, '标准紧固件'),
+    ('GOODS010', '充电式电钻', 20, '20V/双电池', '套', 5, 100, 1, '含充电器及收纳箱'),
+    ('GOODS011', '中性签字笔', 22, '0.5mm/黑色/12支', '盒', 30, 500, 1, '办公文具'),
+    ('GOODS012', 'A4打印纸', 23, '80g/500张', '包', 50, 1000, 1, '打印复印通用'),
+    ('GOODS013', '棉纱防护手套', 25, '均码/12双', '包', 50, NULL, 1, '常用劳保耗材，不设库存上限'),
+    ('GOODS014', '反光安全背心', 26, 'XL/荧光黄', '件', 10, 200, 0, '停用商品示例');
+
+

@@ -4,6 +4,8 @@ export default createRouter({ history: createWebHistory(), routes: [
  { path: '/login', component: () => import('@/views/LoginView.vue') },
  { path: '/register', redirect: '/login' },
  { path: '/customers', component: () => import('@/views/wms/customer/index.vue') },
+ { path: '/goods', component: () => import('@/views/wms/goods/index.vue') },
+ { path: '/goods-categories', component: () => import('@/views/wms/goodsCategory/index.vue') },
  { path: '/suppliers', component: () => import('@/views/wms/supplier/index.vue') },
  { path: '/base-data', redirect: '/suppliers' },
  { path: '/index', component: () => import('@/views/system/index.vue') },
