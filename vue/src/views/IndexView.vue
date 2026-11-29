@@ -8,8 +8,8 @@
         <el-sub-menu v-if="session.user?.admin || session.user?.menus.some(m => ['/suppliers', '/customers'].includes(m.path))"
                      index="base-data">
           <template #title><MenuIcon name="Collection"/><span>基础数据</span></template>
-          <el-menu-item v-if="session.user?.admin || session.user?.menus.some(m => m.path === '/customers')" index="/customers"><MenuIcon name="User"/><span>客户管理</span></el-menu-item>
           <el-menu-item v-if="session.user?.admin || session.user?.menus.some(m => m.path === '/suppliers')" index="/suppliers"><MenuIcon name="OfficeBuilding"/><span>供应商管理</span></el-menu-item>
+          <el-menu-item v-if="session.user?.admin || session.user?.menus.some(m => m.path === '/customers')" index="/customers"><MenuIcon name="User"/><span>客户管理</span></el-menu-item>
         </el-sub-menu>
         <MenuBranch v-for="node in navigation" :key="node.menuId" :node="node"/>
       </el-menu>
