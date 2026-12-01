@@ -1,3 +1,7 @@
+wms:
+  rbac:
+    base-url: ${WMS_RBAC_BASE_URL:http://localhost:8081}
+
 spring:
   servlet:
     multipart:
@@ -14,3 +18,5 @@ spring:
     url: jdbc:mysql://localhost:3306/wms?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8
     username: root
     password: ${WMS_DB_PASSWORD:}
+mybatis-plus:
+  mapper-locations: classpath*:/org.example.mapper/**/*.xml

@@ -6,6 +6,7 @@ public enum BaseCode implements ResponseCode {
 
     SUCCESS(0, "OK"),
     INVALID_ARGUMENT(40001, "请求参数无效"),
+    UNAUTHORIZED(40101, "未登录或登录已过期"),
     SUPPLIER_NOT_FOUND(40401, "供应商不存在"),
     SUPPLIER_CODE_EXISTS(40002, "供应商编码已存在"),
     CUSTOMER_NOT_FOUND(40402, "客户不存在"),
@@ -23,6 +24,10 @@ public enum BaseCode implements ResponseCode {
     AREA_HAS_LOCATIONS(40010, "库区下存在库位，不能删除"),
     LOCATION_NOT_FOUND(40407, "库位不存在"),
     LOCATION_CODE_EXISTS(40011, "库区内库位编码已存在"),
+    STOCK_IN_NOT_FOUND(40408, "入库单不存在"),
+    STOCK_OUT_NOT_FOUND(40409, "出库单不存在"),
+    STOCK_ADJUST_NOT_FOUND(40410, "库存调整单不存在"),
+    STOCK_MOVE_NOT_FOUND(40411, "移库单不存在"),
     FILE_TOO_LARGE(41301, "文件过大，请上传不超过5MB的Excel文件"),
     SYSTEM_ERROR(-1, "系统异常，请稍后重试"),
     ;

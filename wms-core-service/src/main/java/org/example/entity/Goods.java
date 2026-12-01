@@ -1,5 +1,6 @@
 package org.example.entity;
 
+import com.alibaba.excel.annotation.ExcelIgnore;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -74,4 +75,14 @@ public class Goods extends BaseTableData {
     @Schema(hidden = true)
     @TableField(exist = false)
     private List<Long> categoryIds;
+
+    // 当前库存汇总，由业务查询填充。
+    @ExcelIgnore
+    @TableField(exist = false)
+    private Integer totalQty;
+
+    // 可用库存 = 在库 - 冻结，由业务查询填充。
+    @ExcelIgnore
+    @TableField(exist = false)
+    private Integer availableQty;
 }

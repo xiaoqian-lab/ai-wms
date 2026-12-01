@@ -13,6 +13,8 @@ import org.example.entity.GoodsCategory;
 import org.example.exception.GlobalExceptionHandler;
 import org.example.mapper.GoodsMapper;
 import org.example.mapper.GoodsCategoryMapper;
+import org.example.service.InventoryService;
+import org.example.vo.InventorySumVo;
 import org.example.service.impl.GoodsServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class GoodsTests {
     GoodsMapper mapper;
     GoodsCategoryMapper categories;
+    InventoryService inventoryService;
     MockMvc mvc;
     AtomicReference<Goods> inserted;
 
@@ -51,7 +54,8 @@ class GoodsTests {
             Goods goods = call.getArgument(0); goods.setGoodsId(1L); inserted.set(goods); return 1;
         });
         when(mapper.selectById(1L)).thenAnswer(call -> inserted.get());
-        var service = new GoodsServiceImpl(mapper, categories);
+        inventoryService = mock(InventoryService.class);
+        var service = new GoodsServiceImpl(mapper, categories, inventoryService);
         mvc = MockMvcBuilders.standaloneSetup(new GoodsController(service))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
@@ -83,9 +87,13 @@ class GoodsTests {
         when(mapper.selectPage(any(Page.class), any())).thenAnswer(call -> {
             Page<Goods> page = call.getArgument(0); page.setTotal(1); page.setRecords(List.of(row)); return page;
         });
+        var sum = new InventorySumVo(); sum.setGoodsId(1L); sum.setTotalQty(20L); sum.setAvailableQty(17L);
+        when(inventoryService.selectInventorySumByGoodsIds(List.of(1L))).thenReturn(List.of(sum));
         mvc.perform(get("/wms/goods")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.records[0].categoryId").value(13))
                 .andExpect(jsonPath("$.data.records[0].minStock").value(0))
+                .andExpect(jsonPath("$.data.records[0].totalQty").value(20))
+                .andExpect(jsonPath("$.data.records[0].availableQty").value(17))
                 .andExpect(jsonPath("$.data.records[0].categoryIds").doesNotExist());
     }
 

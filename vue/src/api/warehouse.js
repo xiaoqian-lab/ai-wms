@@ -1,20 +1,155 @@
 import request from '@/utils/request'
-const call = (url, method = 'get', data, params) => request({ url, method, data, params })
-export const warehousePage = params => call('/wms/warehouse', 'get', undefined, params)
-export const warehouseTree = () => call('/wms/warehouse/tree')
-export const warehouseAll = () => call('/wms/warehouse/all')
-export const warehouseDetail = id => call(`/wms/warehouse/${id}`)
-export const warehouseCreate = data => call('/wms/warehouse', 'post', data)
-export const warehouseUpdate = (id, data) => call(`/wms/warehouse/${id}`, 'put', data)
-export const warehouseDelete = ids => call(`/wms/warehouse/${ids.join(',')}`, 'delete')
-export const areaPage = params => call('/wms/area', 'get', undefined, params)
-export const areaList = params => call('/wms/area/list', 'get', undefined, params)
-export const areaDetail = id => call(`/wms/area/${id}`)
-export const areaCreate = data => call('/wms/area', 'post', data)
-export const areaUpdate = (id, data) => call(`/wms/area/${id}`, 'put', data)
-export const areaDelete = ids => call(`/wms/area/${ids.join(',')}`, 'delete')
-export const locationPage = params => call('/wms/location', 'get', undefined, params)
-export const locationDetail = id => call(`/wms/location/${id}`)
-export const locationCreate = data => call('/wms/location', 'post', data)
-export const locationUpdate = (id, data) => call(`/wms/location/${id}`, 'put', data)
-export const locationDelete = ids => call(`/wms/location/${ids.join(',')}`, 'delete')
+
+// 分页查询仓库
+export function warehousePage(params) {
+    return request({
+        url: '/wms/warehouse',
+        method: 'get',
+        params: params,
+    })
+}
+
+// 查询仓库、库区、库位树
+export function warehouseTree() {
+    return request({
+        url: '/wms/warehouse/tree',
+        method: 'get',
+    })
+}
+
+// 查询全部仓库
+export function warehouseAll() {
+    return request({
+        url: '/wms/warehouse/all',
+        method: 'get',
+    })
+}
+
+// 查询仓库详情
+export function warehouseDetail(warehouseId) {
+    return request({
+        url: '/wms/warehouse/' + warehouseId,
+        method: 'get',
+    })
+}
+
+// 新增仓库
+export function warehouseCreate(data) {
+    return request({
+        url: '/wms/warehouse',
+        method: 'post',
+        data: data,
+    })
+}
+
+// 修改仓库
+export function warehouseUpdate(warehouseId, data) {
+    return request({
+        url: '/wms/warehouse/' + warehouseId,
+        method: 'put',
+        data: data,
+    })
+}
+
+// 删除仓库
+export function warehouseDelete(warehouseIds) {
+    return request({
+        url: '/wms/warehouse/' + warehouseIds.join(','),
+        method: 'delete',
+    })
+}
+
+// 分页查询库区
+export function areaPage(params) {
+    return request({
+        url: '/wms/area',
+        method: 'get',
+        params: params,
+    })
+}
+
+// 查询库区列表
+export function areaList(params) {
+    return request({
+        url: '/wms/area/list',
+        method: 'get',
+        params: params,
+    })
+}
+
+// 查询库区详情
+export function areaDetail(areaId) {
+    return request({
+        url: '/wms/area/' + areaId,
+        method: 'get',
+    })
+}
+
+// 新增库区
+export function areaCreate(data) {
+    return request({
+        url: '/wms/area',
+        method: 'post',
+        data: data,
+    })
+}
+
+// 修改库区
+export function areaUpdate(areaId, data) {
+    return request({
+        url: '/wms/area/' + areaId,
+        method: 'put',
+        data: data,
+    })
+}
+
+// 删除库区
+export function areaDelete(areaIds) {
+    return request({
+        url: '/wms/area/' + areaIds.join(','),
+        method: 'delete',
+    })
+}
+
+// 分页查询库位
+export function locationPage(params) {
+    return request({
+        url: '/wms/location',
+        method: 'get',
+        params: params,
+    })
+}
+
+// 查询库位详情
+export function locationDetail(locationId) {
+    return request({
+        url: '/wms/location/' + locationId,
+        method: 'get',
+    })
+}
+
+// 新增库位
+export function locationCreate(data) {
+    return request({
+        url: '/wms/location',
+        method: 'post',
+        data: data,
+    })
+}
+
+// 修改库位
+export function locationUpdate(locationId, data) {
+    return request({
+        url: '/wms/location/' + locationId,
+        method: 'put',
+        data: data,
+    })
+}
+
+// 删除库位
+export function locationDelete(locationIds) {
+    return request({
+        url: '/wms/location/' + locationIds.join(','),
+        method: 'delete',
+    })
+}

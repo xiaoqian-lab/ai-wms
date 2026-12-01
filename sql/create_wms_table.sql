@@ -155,7 +155,7 @@ VALUES ('GOODS001', '无线蓝牙鼠标', 13, '蓝牙5.3/黑色', '个', 20, 500
        ('GOODS010', '充电式电钻', 20, '20V/双电池', '套', 5, 100, 1, '含充电器及收纳箱'),
        ('GOODS011', '中性签字笔', 22, '0.5mm/黑色/12支', '盒', 30, 500, 1, '办公文具'),
        ('GOODS012', 'A4打印纸', 23, '80g/500张', '包', 50, 1000, 1, '打印复印通用'),
-       ('GOODS013', '棉纱防护手套', 25, '均码/12双', '包', 50, NULL, 1, '常用劳保耗材，不设库存上限'),
+       ('GOODS013', '棉纱防护手套', 25, '均码/12双', '包', 50, 2000, 1, '常用劳保耗材，库存上限2000包'),
        ('GOODS014', '反光安全背心', 26, 'XL/荧光黄', '件', 10, 200, 0, '停用商品示例');
 
 
@@ -250,3 +250,213 @@ VALUES (1, 1, 'A-01-01', 1, '2026-10-30 09:15:00', '左一通道-底层'),
        (9, 6, 'B-01-01', 1, '2026-10-30 09:23:00', '高新仓标准货架-底层'),
        (10, 6, 'B-01-02', 1, '2026-10-30 09:24:00', '高新仓标准货架-二层'),
        (11, 7, 'R-01-01', 1, '2026-10-30 09:25:00', '退货良品重新上架暂存');
+
+-- 入库单、出库单、实时库存、库存流水、库存调整单与移库单
+DROP TABLE IF EXISTS `stock_move`;
+DROP TABLE IF EXISTS `stock_adjust`;
+DROP TABLE IF EXISTS `inventory_log`;
+DROP TABLE IF EXISTS `inventory`;
+DROP TABLE IF EXISTS `stock_out_item`;
+DROP TABLE IF EXISTS `stock_out`;
+DROP TABLE IF EXISTS `stock_in_item`;
+DROP TABLE IF EXISTS `stock_in`;
+
+CREATE TABLE `stock_in` (
+    `stock_in_id` bigint NOT NULL AUTO_INCREMENT COMMENT '入库单ID',
+    `stock_in_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '入库单号(RK+日期+4位流水)',
+    `in_type` int NOT NULL COMMENT '入库类型(1采购入库 2销售退货入库 3调拨入库 4其他入库)',
+    `biz_id` bigint NULL DEFAULT NULL COMMENT '往来对象ID(采购=供应商ID，退货=客户ID，调拨/其他=NULL)',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID(关联warehouse.warehouse_id)',
+    `total_qty` int NOT NULL DEFAULT 0 COMMENT '总数量(明细汇总)',
+    `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0草稿 1待审核 2已审核 3已入库 4已取消)',
+    `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '制单人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`stock_in_id`) USING BTREE,
+    UNIQUE INDEX `uk_stock_in_no` (`stock_in_no` ASC) USING BTREE,
+    INDEX `idx_stock_in_warehouse` (`warehouse_id` ASC) USING BTREE,
+    INDEX `idx_stock_in_status` (`status` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '入库单' ROW_FORMAT = DYNAMIC;
+
+INSERT INTO `stock_in` (`stock_in_id`, `stock_in_no`, `in_type`, `biz_id`, `warehouse_id`, `total_qty`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, 'RK202610300001', 1, 1, 1, 35, 3, 'admin', '2026-10-30 10:00:00', '中央仓采购入库'),
+       (2, 'RK202610300002', 2, 1, 2, 12, 2, 'admin', '2026-10-30 11:00:00', '高新分仓客户退货待上架'),
+       (3, 'RK202610300003', 1, 2, 1, 12, 0, 'admin', '2026-10-30 11:30:00', '草稿：可修改、提交、取消或删除'),
+       (4, 'RK202610300004', 1, 1, 1, 15, 1, 'admin', '2026-10-30 12:00:00', '待审核：可审核通过、驳回或取消'),
+       (5, 'RK202610300005', 2, 2, 2, 8, 1, 'admin', '2026-10-30 12:30:00', '客户退货待审核'),
+       (8, 'RK202610300008', 1, 2, 2, 18, 3, 'admin', '2026-10-30 14:00:00', '已入库：对应库存与流水已初始化');
+
+-- 调拨/其他入库不填写往来对象ID，由字段默认值处理。
+INSERT INTO `stock_in` (`stock_in_id`, `stock_in_no`, `in_type`, `warehouse_id`, `total_qty`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (6, 'RK202610300006', 3, 1, 15, 2, 'admin', '2026-10-30 13:00:00', '已审核：可执行入库'),
+       (7, 'RK202610300007', 4, 2, 6, 4, 'admin', '2026-10-30 13:30:00', '已取消：仅可查看明细');
+
+CREATE TABLE `stock_in_item` (
+    `item_id` bigint NOT NULL AUTO_INCREMENT COMMENT '明细ID',
+    `stock_in_id` bigint NOT NULL COMMENT '入库单ID',
+    `goods_id` bigint NOT NULL COMMENT '商品ID',
+    `qty` int NOT NULL COMMENT '入库数量',
+    `price` decimal(12,2) NULL DEFAULT NULL COMMENT '单价(选填)',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号',
+    `production_date` date NULL DEFAULT NULL COMMENT '生产日期(选填)',
+    `expire_date` date NULL DEFAULT NULL COMMENT '失效日期(选填)',
+    `location_id` bigint NOT NULL COMMENT '上架库位ID(关联location.location_id)',
+    PRIMARY KEY (`item_id`) USING BTREE,
+    INDEX `idx_item_stock_in` (`stock_in_id` ASC) USING BTREE,
+    INDEX `idx_item_goods` (`goods_id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '入库单明细' ROW_FORMAT = DYNAMIC;
+
+INSERT INTO `stock_in_item` (`item_id`, `stock_in_id`, `goods_id`, `qty`, `price`, `batch_no`, `production_date`, `expire_date`, `location_id`)
+VALUES (1, 1, 1, 20, 49.90, 'B20261030A', '2026-10-20', '2031-10-20', 1),
+       (2, 1, 2, 15, 129.00, 'B20261030B', '2026-10-21', '2031-10-21', 2),
+       (3, 2, 6, 12, 29.90, 'B20261030C', '2026-10-25', '2027-10-25', 9),
+       (4, 3, 3, 12, 259.00, 'B20261030D', '2026-10-20', '2031-10-20', 3),
+       (5, 4, 1, 10, 49.90, 'B20261030E', '2026-10-22', '2031-10-22', 1),
+       (6, 4, 2, 5, 129.00, 'B20261030F', '2026-10-22', '2031-10-22', 2),
+       (7, 5, 7, 8, 36.00, 'B20261030G', '2026-10-24', '2027-10-24', 11),
+       (8, 6, 9, 15, 22.50, 'B20261030H', '2026-10-26', '2031-10-26', 4),
+       (9, 7, 8, 6, 38.00, 'B20261030I', '2026-10-26', '2031-10-26', 10),
+       (10, 8, 3, 18, 259.00, 'B20261030J', '2026-10-27', '2031-10-27', 9);
+
+CREATE TABLE `stock_out` (
+    `stock_out_id` bigint NOT NULL AUTO_INCREMENT COMMENT '出库单ID',
+    `stock_out_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '出库单号(CK+日期+4位流水)',
+    `out_type` int NOT NULL COMMENT '出库类型(1销售出库 2采购退货出库 3调拨出库 4其他出库)',
+    `biz_id` bigint NULL DEFAULT NULL COMMENT '往来对象ID(销售=客户ID，采购退货=供应商ID，调拨/其他=NULL)',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID(关联warehouse.warehouse_id)',
+    `total_qty` int NOT NULL DEFAULT 0 COMMENT '总数量(明细汇总)',
+    `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0草稿 1待审核 2已审核 3已出库 4已取消)',
+    `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '制单人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`stock_out_id`) USING BTREE,
+    UNIQUE INDEX `uk_stock_out_no` (`stock_out_no` ASC) USING BTREE,
+    INDEX `idx_stock_out_warehouse` (`warehouse_id` ASC) USING BTREE,
+    INDEX `idx_stock_out_status` (`status` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '出库单' ROW_FORMAT = DYNAMIC;
+
+-- 出库单示例覆盖草稿、待审核、已审核及已取消；执行出库后由服务写入实时库存和流水。
+INSERT INTO `stock_out` (`stock_out_id`, `stock_out_no`, `out_type`, `biz_id`, `warehouse_id`, `total_qty`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, 'CK202610300001', 1, 1, 1, 5, 0, 'admin', '2026-10-30 15:00:00', '销售出库草稿'),
+       (2, 'CK202610300002', 2, 1, 1, 3, 1, 'admin', '2026-10-30 15:10:00', '采购退货待审核'),
+       (3, 'CK202610300003', 1, 2, 2, 4, 2, 'admin', '2026-10-30 15:20:00', '销售出库已审核');
+
+INSERT INTO `stock_out` (`stock_out_id`, `stock_out_no`, `out_type`, `warehouse_id`, `total_qty`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (4, 'CK202610300004', 4, 1, 2, 4, 'admin', '2026-10-30 15:30:00', '其他出库已取消');
+
+CREATE TABLE `stock_out_item` (
+    `item_id` bigint NOT NULL AUTO_INCREMENT COMMENT '明细ID',
+    `stock_out_id` bigint NOT NULL COMMENT '出库单ID',
+    `goods_id` bigint NOT NULL COMMENT '商品ID',
+    `qty` int NOT NULL COMMENT '出库数量',
+    `price` decimal(12,2) NULL DEFAULT NULL COMMENT '单价(选填)',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号',
+    `production_date` date NULL DEFAULT NULL COMMENT '生产日期(选填)',
+    `expire_date` date NULL DEFAULT NULL COMMENT '失效日期(选填)',
+    `location_id` bigint NOT NULL COMMENT '拣货库位ID(关联location.location_id)',
+    PRIMARY KEY (`item_id`) USING BTREE,
+    INDEX `idx_item_stock_out` (`stock_out_id` ASC) USING BTREE,
+    INDEX `idx_item_goods` (`goods_id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '出库单明细' ROW_FORMAT = DYNAMIC;
+
+INSERT INTO `stock_out_item` (`item_id`, `stock_out_id`, `goods_id`, `qty`, `price`, `batch_no`, `production_date`, `expire_date`, `location_id`)
+VALUES (1, 1, 1, 5, 49.90, 'B20261030A', '2026-10-20', '2031-10-20', 1),
+       (2, 2, 1, 3, 49.90, 'B20261030A', '2026-10-20', '2031-10-20', 1),
+       (3, 3, 3, 4, 259.00, 'B20261030J', '2026-10-27', '2031-10-27', 9),
+       (4, 4, 2, 2, 129.00, 'B20261030B', '2026-10-21', '2031-10-21', 2);
+
+CREATE TABLE `inventory` (
+    `inventory_id` bigint NOT NULL AUTO_INCREMENT COMMENT '库存ID',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID',
+    `location_id` bigint NOT NULL COMMENT '库位ID',
+    `goods_id` bigint NOT NULL COMMENT '商品ID',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号',
+    `qty` int NOT NULL DEFAULT 0 COMMENT '在库数量',
+    `frozen_qty` int NOT NULL DEFAULT 0 COMMENT '冻结数量(可用量=qty-frozen_qty)',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`inventory_id`) USING BTREE,
+    UNIQUE INDEX `uk_inv` (`warehouse_id` ASC, `location_id` ASC, `goods_id` ASC, `batch_no` ASC) USING BTREE,
+    INDEX `idx_inv_goods` (`goods_id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '实时库存' ROW_FORMAT = DYNAMIC;
+
+INSERT INTO `inventory` (`inventory_id`, `warehouse_id`, `location_id`, `goods_id`, `batch_no`, `qty`, `frozen_qty`, `create_time`)
+VALUES (1, 1, 1, 1, 'B20261030A', 20, 3, '2026-10-30 10:10:00'),
+       (2, 1, 2, 2, 'B20261030B', 15, 0, '2026-10-30 10:10:00'),
+       (3, 2, 9, 3, 'B20261030J', 18, 0, '2026-10-30 14:10:00');
+
+CREATE TABLE `inventory_log` (
+    `log_id` bigint NOT NULL AUTO_INCREMENT COMMENT '流水ID',
+    `biz_type` tinyint NOT NULL COMMENT '业务类型(1入库 2出库 3调整 4移库 5盘点)',
+    `biz_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '业务单号',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID',
+    `location_id` bigint NOT NULL COMMENT '库位ID',
+    `goods_id` bigint NOT NULL COMMENT '商品ID',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号',
+    `before_qty` int NOT NULL COMMENT '变动前数量',
+    `change_qty` int NOT NULL COMMENT '变动数量(入库+ 出库-)',
+    `after_qty` int NOT NULL COMMENT '变动后数量',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间',
+    PRIMARY KEY (`log_id`) USING BTREE,
+    INDEX `idx_log_goods_time` (`goods_id` ASC, `create_time` ASC) USING BTREE,
+    INDEX `idx_log_biz_no` (`biz_no` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '库存流水' ROW_FORMAT = DYNAMIC;
+
+INSERT INTO `inventory_log` (`log_id`, `biz_type`, `biz_no`, `warehouse_id`, `location_id`, `goods_id`, `batch_no`, `before_qty`, `change_qty`, `after_qty`, `create_time`)
+VALUES (1, 1, 'RK202610300001', 1, 1, 1, 'B20261030A', 0, 20, 20, '2026-10-30 10:10:00'),
+       (2, 1, 'RK202610300001', 1, 2, 2, 'B20261030B', 0, 15, 15, '2026-10-30 10:10:00'),
+       (3, 1, 'RK202610300008', 2, 9, 3, 'B20261030J', 0, 18, 18, '2026-10-30 14:10:00');
+
+CREATE TABLE `stock_adjust` (
+    `adjust_id` bigint NOT NULL AUTO_INCREMENT COMMENT '调整单ID',
+    `adjust_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '调整单号(TZ+yyyyMMdd+4位流水)',
+    `adjust_type` tinyint NOT NULL COMMENT '调整类型(1报损 2报溢 3赠品 4盘盈 5盘亏 6其他)',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID(关联warehouse.warehouse_id)',
+    `location_id` bigint NOT NULL COMMENT '库位ID(关联location.location_id)',
+    `goods_id` bigint NOT NULL COMMENT '商品ID(关联goods.goods_id)',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号(无批次填空字符串)',
+    `qty` int NOT NULL COMMENT '调整数量(带符号：报损/盘亏为负，报溢/赠品/盘盈为正)',
+    `reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '调整原因',
+    `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0草稿 1待审核 2已审核 3已执行 4已取消)',
+    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '制单人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`adjust_id`) USING BTREE,
+    UNIQUE INDEX `uk_adjust_no` (`adjust_no` ASC) USING BTREE,
+    INDEX `idx_adjust_goods` (`goods_id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '库存调整单' ROW_FORMAT = DYNAMIC;
+
+-- 示例调整单尚未执行，因此不改变上面的实时库存和库存流水示例。
+INSERT INTO `stock_adjust` (`adjust_id`, `adjust_no`, `adjust_type`, `warehouse_id`, `location_id`, `goods_id`, `batch_no`, `qty`, `reason`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, 'TZ202610300001', 1, 1, 1, 1, 'B20261030A', -2, '抽检发现包装破损', 0, 'admin', '2026-10-30 15:00:00', '草稿：待核实'),
+       (2, 'TZ202610300002', 2, 1, 2, 2, 'B20261030B', 5, '实物盘点数量多于系统记录', 1, 'admin', '2026-10-30 15:10:00', '待审核'),
+       (3, 'TZ202610300003', 3, 2, 9, 3, 'B20261030J', 3, '供应商赠送样品', 2, 'admin', '2026-10-30 15:20:00', '已审核：可执行调整'),
+       (4, 'TZ202610300004', 4, 2, 9, 3, 'B20261030J', 2, '盘点发现账外库存', 0, 'admin', '2026-10-30 15:30:00', '盘盈草稿'),
+       (5, 'TZ202610300005', 5, 1, 1, 1, 'B20261030A', -1, '盘点差异复核后取消', 4, 'admin', '2026-10-30 15:40:00', '已取消：未影响库存'),
+       (6, 'TZ202610300006', 6, 1, 2, 2, 'B20261030B', -1, '其他原因调整示例', 1, 'admin', '2026-10-30 15:50:00', '待审核');
+
+-- 移库单；同一仓库内从源库位移至目标库位。
+CREATE TABLE `stock_move` (
+    `move_id` bigint NOT NULL AUTO_INCREMENT COMMENT '移库单ID',
+    `move_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '移库单号',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID(关联warehouse.warehouse_id)',
+    `goods_id` bigint NOT NULL COMMENT '商品ID(关联goods.goods_id)',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号(无批次填空字符串)',
+    `from_location_id` bigint NOT NULL COMMENT '源库位ID(关联location.location_id)',
+    `to_location_id` bigint NOT NULL COMMENT '目标库位ID(关联location.location_id)',
+    `qty` int NOT NULL COMMENT '移库数量(正数)',
+    `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0待移库 1已完成 2已取消)',
+    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '制单人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`move_id`) USING BTREE,
+    UNIQUE INDEX `uk_move_no` (`move_no` ASC) USING BTREE,
+    INDEX `idx_move_goods` (`goods_id` ASC) USING BTREE,
+    INDEX `idx_move_warehouse` (`warehouse_id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '移库单' ROW_FORMAT = DYNAMIC;
+
+-- 示例均未执行移库，不改变上面的实时库存与流水；单号 YK+日期+4位流水为本项目示例格式。
+INSERT INTO `stock_move` (`move_id`, `move_no`, `warehouse_id`, `goods_id`, `batch_no`, `from_location_id`, `to_location_id`, `qty`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, 'YK202610300001', 1, 1, 'B20261030A', 1, 3, 4, 0, 'admin', '2026-10-30 16:00:00', '中央仓货架内移库，待执行'),
+       (2, 'YK202610300002', 1, 2, 'B20261030B', 2, 4, 3, 0, 'admin', '2026-10-30 16:10:00', '中央仓库区间移库，待执行'),
+       (3, 'YK202610300003', 2, 3, 'B20261030J', 9, 10, 2, 2, 'admin', '2026-10-30 16:20:00', '高新分仓移库计划已取消');

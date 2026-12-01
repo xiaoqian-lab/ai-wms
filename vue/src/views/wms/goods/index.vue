@@ -62,7 +62,9 @@
             </el-table-column>
             <el-table-column prop="spec" label="规格型号" min-width="180" show-overflow-tooltip />
             <el-table-column prop="unit" label="单位" width="90" />
-            <el-table-column prop="minStock" label="库存下限" width="120" />
+            <el-table-column prop="totalQty" label="当前库存" width="120"><template #default="{row}">{{ row.totalQty ?? 0 }}</template></el-table-column>
+            <el-table-column prop="availableQty" label="可用库存" width="120"><template #default="{row}">{{ row.availableQty ?? 0 }}</template></el-table-column>
+            <el-table-column prop="minStock" label="安全库存" width="120" />
             <el-table-column label="库存上限" width="120"><template #default="{row}">{{ row.maxStock ?? '不限' }}</template></el-table-column>
             <el-table-column label="状态" width="90">
               <template #default="{row}">
@@ -73,8 +75,9 @@
             <el-table-column label="创建时间" width="240">
               <template #default="{row}"><span style="white-space: nowrap">{{ row.createTime?.replace('T', ' ') || '—' }}</span></template>
             </el-table-column>
-            <el-table-column label="操作" width="260" fixed="right">
+            <el-table-column label="操作" width="320" fixed="right">
               <template #default="{row}">
+                <el-button link type="primary" :disabled="busy" @click="openInventory(row)">库存</el-button>
                 <el-button link type="primary" :disabled="busy" @click="showDetail(row)">详情</el-button>
                 <el-button link type="primary" :disabled="busy" @click="openEditor(row)">修改</el-button>
                 <el-button link :type="row.status===1?'warning':'success'" :disabled="busy" @click="toggle(row)">
@@ -104,6 +107,41 @@
         <el-descriptions-item label="更新时间" :span="2">{{ detail.updateTime?.replace('T', ' ') || '—' }}</el-descriptions-item>
         <el-descriptions-item label="备注" :span="2">{{ detail.remark || '—' }}</el-descriptions-item>
       </el-descriptions>
+    </el-dialog>
+    <el-dialog v-model="inventoryVisible" class="inventory-dialog"
+               :title="`${inventoryProduct.goodsName || '商品'} · 库存详情`" width="min(1100px, 96vw)">
+      <h3>库存分布</h3>
+      <el-alert v-if="inventoryError" :title="inventoryError" type="error" :closable="false">
+        <el-button text @click="loadInventoryDistribution">重试</el-button>
+      </el-alert>
+      <el-table v-loading="inventoryLoading" :data="inventoryRows" border empty-text="暂无库存数据">
+        <el-table-column prop="warehouseName" label="仓库" min-width="145" />
+        <el-table-column prop="locationCode" label="库位" min-width="130" />
+        <el-table-column prop="batchNo" label="批次号" min-width="150"><template #default="{row}">{{ row.batchNo || '—' }}</template></el-table-column>
+        <el-table-column prop="qty" label="在库数量" min-width="115" />
+        <el-table-column prop="frozenQty" label="冻结数量" min-width="115" />
+        <el-table-column prop="availableQty" label="可用数量" min-width="115" />
+      </el-table>
+      <h3>库存流水</h3>
+      <el-alert v-if="inventoryLogError" :title="inventoryLogError" type="error" :closable="false">
+        <el-button text @click="loadInventoryLogs">重试</el-button>
+      </el-alert>
+      <el-table v-loading="inventoryLogLoading" :data="inventoryLogs" border empty-text="暂无库存流水">
+        <el-table-column label="时间" width="205"><template #default="{row}">{{ formatTime(row.createTime) }}</template></el-table-column>
+        <el-table-column label="类型" width="95"><template #default="{row}">{{ inventoryLogTypes[row.bizType] || '其他' }}</template></el-table-column>
+        <el-table-column prop="bizNo" label="业务单号" min-width="165" />
+        <el-table-column prop="warehouseName" label="仓库" min-width="130" />
+        <el-table-column prop="locationCode" label="库位" min-width="120" />
+        <el-table-column prop="batchNo" label="批次号" min-width="145"><template #default="{row}">{{ row.batchNo || '—' }}</template></el-table-column>
+        <el-table-column prop="beforeQty" label="变动前" width="100" />
+        <el-table-column label="变动数量" width="115"><template #default="{row}"><span :class="row.changeQty > 0 ? 'stock-positive' : 'stock-negative'">{{ row.changeQty > 0 ? '+' : '' }}{{ row.changeQty }}</span></template></el-table-column>
+        <el-table-column prop="afterQty" label="变动后" width="100" />
+      </el-table>
+      <el-pagination v-model:current-page="inventoryLogPage" v-model:page-size="inventoryLogSize"
+                     :page-sizes="[10,20,50,100]" :total="inventoryLogTotal"
+                     layout="total, sizes, prev, pager, next" @size-change="resetInventoryLogPage"
+                     @current-change="loadInventoryLogs" />
+      <template #footer><el-button @click="inventoryVisible=false">关闭</el-button></template>
     </el-dialog>
     <el-dialog v-model="importVisible" title="导入商品" width="min(680px, 94vw)"
                :close-on-click-modal="false" :close-on-press-escape="!importing" :show-close="!importing">
@@ -175,6 +213,7 @@ import BaseDataSidebar from '@/components/BaseDataSidebar.vue'
 import WmsHeader from '@/components/WmsHeader.vue'
 import {listGoodsCategories} from '@/api/goodsCategory'
 import {goodsCategoryTree} from '@/utils/goodsCategoryTree'
+import {selectInventoryListByGoodsId, selectLogListByGoodsId} from '@/api/inventory'
 import {
   listGoods,
   selectGoodsById,
@@ -473,6 +512,50 @@ async function loadCategories() {
   finally { categoriesLoading.value = false }
 }
 const detailVisible = ref(false), detail = ref({})
+const inventoryVisible = ref(false), inventoryProduct = ref({}), inventoryRows = ref([])
+const inventoryLoading = ref(false), inventoryError = ref('')
+const inventoryLogs = ref([]), inventoryLogPage = ref(1), inventoryLogSize = ref(10), inventoryLogTotal = ref(0)
+const inventoryLogLoading = ref(false), inventoryLogError = ref('')
+const inventoryLogTypes = {1:'入库',2:'出库',3:'调整',4:'移库',5:'盘点'}
+function formatTime(value) { return value?.replace('T', ' ') || '—' }
+async function loadInventoryDistribution() {
+  const goodsId = inventoryProduct.value.goodsId
+  if (!goodsId) return
+  inventoryLoading.value = true
+  inventoryError.value = ''
+  try {
+    const data = await selectInventoryListByGoodsId(goodsId)
+    if (inventoryProduct.value.goodsId === goodsId) inventoryRows.value = data || []
+  } catch (e) {
+    if (inventoryProduct.value.goodsId === goodsId) inventoryError.value = e.message
+  } finally { inventoryLoading.value = false }
+}
+async function loadInventoryLogs() {
+  const goodsId = inventoryProduct.value.goodsId
+  if (!goodsId) return
+  inventoryLogLoading.value = true
+  inventoryLogError.value = ''
+  try {
+    const data = await selectLogListByGoodsId(goodsId, {pageNum: inventoryLogPage.value, pageSize: inventoryLogSize.value})
+    if (inventoryProduct.value.goodsId === goodsId) {
+      inventoryLogs.value = data.records || []
+      inventoryLogTotal.value = data.total || 0
+    }
+  } catch (e) {
+    if (inventoryProduct.value.goodsId === goodsId) inventoryLogError.value = e.message
+  } finally { inventoryLogLoading.value = false }
+}
+function resetInventoryLogPage() { inventoryLogPage.value = 1; loadInventoryLogs() }
+function openInventory(row) {
+  inventoryProduct.value = row
+  inventoryRows.value = []
+  inventoryLogs.value = []
+  inventoryLogTotal.value = 0
+  inventoryLogPage.value = 1
+  inventoryVisible.value = true
+  loadInventoryDistribution()
+  loadInventoryLogs()
+}
 async function showDetail(row) {
   if (busy.value) return
   busy.value = true
@@ -512,6 +595,10 @@ h1 { font-size: 24px; margin: 0 0 6px; color: #1e293b; }
 .import-file label { display: block; margin-bottom: 12px; }
 .import-errors { max-height: 240px; overflow: auto; padding-left: 24px; color: #b45309; }
 .stock-note { margin-left: 12px; color: #64748b; font-size: 16px; }
+.inventory-dialog h3 { font-size: 18px; margin: 18px 0 12px; color: #334155; }
+.inventory-dialog :deep(.el-table) { font-size: 18px; }
+.stock-positive { color: #16a34a; font-weight: 700; }
+.stock-negative { color: #dc2626; font-weight: 700; }
 @media (max-width: 800px) { main { padding: 12px; } .panel { padding: 16px; } .filters { padding: 16px 16px 0; gap: 0 12px; } .el-pagination { overflow: auto; justify-content: flex-start; } .panel-heading { align-items: flex-start; } }
 @media (max-width: 560px) { .body { display: block; } .filters .el-form-item { width: 100%; } .filters :deep(.el-form-item__content) { flex: 1; min-width: 0; } .filters .el-input { width: 100%; } }
 </style>

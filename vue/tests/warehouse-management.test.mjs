@@ -16,7 +16,7 @@ test('warehouse, area and location use one comma-separated delete endpoint each'
   const calls = []
   const scope = {request: async options => calls.push(options)}
   vm.createContext(scope)
-  vm.runInContext(apiSource.replace(/import request[^\n]*\n/, '').replace(/export const/g, 'const') + '\nthis.actions={warehouseDelete,areaDelete,locationDelete}', scope)
+  vm.runInContext(apiSource.replace(/import request[^\n]*\n/, '').replace(/\bexport\s+/g, '') + '\nthis.actions={warehouseDelete,areaDelete,locationDelete}', scope)
   await scope.actions.warehouseDelete([1,2]); await scope.actions.areaDelete([3,4]); await scope.actions.locationDelete([5])
   assert.deepEqual(calls.map(call => call.url), ['/wms/warehouse/1,2','/wms/area/3,4','/wms/location/5'])
   assert.ok(calls.every(call => call.method === 'delete'))

@@ -1,0 +1,334 @@
+<template>
+  <div class="stock-in-shell">
+    <WmsHeader />
+    <div class="layout">
+      <InboundSidebar />
+      <main>
+        <el-breadcrumb separator="/">
+          <el-breadcrumb-item :to="{path:'/index'}">首页</el-breadcrumb-item>
+          <el-breadcrumb-item>入库管理</el-breadcrumb-item>
+          <el-breadcrumb-item>入库单</el-breadcrumb-item>
+        </el-breadcrumb>
+        <section class="panel">
+          <div class="heading"><div><h1>入库单</h1><p>创建草稿、审核并执行入库</p></div><span>共 {{ total }} 张入库单</span></div>
+          <el-form inline class="filters" @submit.prevent="search">
+            <el-form-item label="入库单号"><el-input v-model="filters.stockInNo" clearable placeholder="请输入入库单号" /></el-form-item>
+            <el-form-item label="入库类型"><el-select v-model="filters.inType" clearable placeholder="全部类型" style="width:150px"><el-option v-for="(label, value) in inTypes" :key="value" :label="label" :value="Number(value)" /></el-select></el-form-item>
+            <el-form-item label="单据状态"><el-select v-model="filters.status" clearable placeholder="全部状态" style="width:150px"><el-option v-for="(item, value) in statuses" :key="value" :label="item.label" :value="Number(value)" /></el-select></el-form-item>
+            <el-form-item label="仓库"><el-select v-model="filters.warehouseId" clearable filterable placeholder="全部仓库" style="width:180px"><el-option v-for="warehouse in warehouses" :key="warehouse.warehouseId" :label="warehouse.warehouseName" :value="warehouse.warehouseId" /></el-select></el-form-item>
+            <el-form-item label="创建日期"><el-date-picker v-model="filters.createTimeStart" type="date" value-format="YYYY-MM-DD" placeholder="开始日期" style="width:165px" /></el-form-item>
+            <el-form-item label="至"><el-date-picker v-model="filters.createTimeEnd" type="date" value-format="YYYY-MM-DD" placeholder="结束日期" style="width:165px" /></el-form-item>
+            <el-form-item><el-button type="primary" native-type="submit">搜索</el-button><el-button @click="reset">重置</el-button></el-form-item>
+          </el-form>
+          <div class="actions"><el-button type="primary" plain @click="openEditor()">＋ 新增入库单</el-button><el-button :disabled="!selected.length || selected.some(row => row.status !== 0) || !!actionBusy" @click="removeDrafts(selected)">批量删除草稿</el-button></div>
+          <el-alert v-if="error" :title="error" type="error" show-icon :closable="false"><el-button text @click="load">重试</el-button></el-alert>
+          <el-alert v-if="lookupError" :title="'仓库数据加载失败：' + lookupError" type="warning" show-icon :closable="false"><el-button text @click="loadWarehouses">重试</el-button></el-alert>
+          <el-table v-loading="loading" :data="rows" row-key="stockInId" stripe @selection-change="selected=$event" empty-text="暂无入库单">
+            <el-table-column type="selection" width="50" :selectable="row => row.status === 0" />
+            <el-table-column prop="stockInNo" label="入库单号" min-width="205" />
+            <el-table-column label="入库类型" width="145"><template #default="{row}">{{ inTypes[row.inType] || row.inType }}</template></el-table-column>
+            <el-table-column label="供应商/客户" min-width="190" show-overflow-tooltip><template #default="{row}">{{ row.bizName || '—' }}</template></el-table-column>
+            <el-table-column label="仓库" min-width="145"><template #default="{row}">{{ row.warehouseName || warehouseName(row.warehouseId) }}</template></el-table-column>
+            <el-table-column prop="totalQty" label="总数量" width="105" />
+            <el-table-column label="状态" width="120"><template #default="{row}"><el-tag :type="statuses[row.status]?.tag || 'info'">{{ statuses[row.status]?.label || row.status }}</el-tag></template></el-table-column>
+            <el-table-column prop="createBy" label="制单人" width="120" />
+            <el-table-column label="创建时间" width="240"><template #default="{row}"><span class="nowrap">{{ formatTime(row.createTime) }}</span></template></el-table-column>
+            <el-table-column label="操作" width="390" fixed="right"><template #default="{row}">
+              <el-button v-for="action in stockInRowActions(row.status)" :key="action.key" link :type="action.type"
+                         :disabled="!!actionBusy" @click="performRowAction(row, action.key)">{{ action.label }}</el-button>
+            </template></el-table-column>
+          </el-table>
+          <el-pagination v-model:current-page="pageNum" v-model:page-size="pageSize" :page-sizes="[10,20,50,100]" :total="total"
+                         layout="total, sizes, prev, pager, next, jumper" @size-change="search" @current-change="load" />
+        </section>
+      </main>
+    </div>
+
+    <el-dialog v-model="detailVisible" :title="`入库单明细 ${detail.stockInNo || ''}`" width="min(1280px, 96vw)">
+      <el-alert v-if="detailError" :title="detailError" type="error" :closable="false"><el-button text @click="loadDetail">重试</el-button></el-alert>
+      <div v-loading="detailLoading">
+        <el-descriptions :column="3" border class="detail-summary">
+          <el-descriptions-item label="入库单号">{{ detail.stockInNo || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="入库类型">{{ inTypes[detail.inType] || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="供应商/客户">{{ detail.bizName || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="仓库">{{ detail.warehouseName || warehouseName(detail.warehouseId) }}</el-descriptions-item>
+          <el-descriptions-item label="总数量">{{ detail.totalQty ?? '—' }}</el-descriptions-item>
+          <el-descriptions-item label="状态">{{ statuses[detail.status]?.label || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="制单人">{{ detail.createBy || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="创建时间">{{ formatTime(detail.createTime) }}</el-descriptions-item>
+          <el-descriptions-item label="备注">{{ detail.remark || '—' }}</el-descriptions-item>
+        </el-descriptions>
+        <el-table :data="detail.items || []" border empty-text="暂无明细">
+          <el-table-column prop="goodsCode" label="商品编码" min-width="145" />
+          <el-table-column prop="goodsName" label="商品名称" min-width="160" />
+          <el-table-column prop="spec" label="规格型号" min-width="155" />
+          <el-table-column prop="unit" label="单位" width="80" />
+          <el-table-column prop="qty" label="数量" width="95" />
+          <el-table-column label="单价" width="105"><template #default="{row}">{{ row.price ?? '—' }}</template></el-table-column>
+          <el-table-column label="批次号" min-width="145"><template #default="{row}">{{ row.batchNo || '—' }}</template></el-table-column>
+          <el-table-column label="生产日期" width="130"><template #default="{row}">{{ row.productionDate || '—' }}</template></el-table-column>
+          <el-table-column label="失效日期" width="130"><template #default="{row}">{{ row.expireDate || '—' }}</template></el-table-column>
+          <el-table-column prop="locationCode" label="上架库位" min-width="130" />
+        </el-table>
+      </div>
+      <template #footer><el-button @click="detailVisible=false">关闭</el-button></template>
+    </el-dialog>
+
+    <el-dialog v-model="editing" class="stock-in-editor" :title="form.stockInId ? `修改入库单 ${form.stockInNo}` : '新增入库单'" width="min(1180px, 96vw)"
+               :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving">
+      <el-form :model="form" label-width="90px" class="edit-form" @submit.prevent="saveDraft">
+        <el-form-item label="入库类型" required><el-select v-model="form.inType" style="width:100%" placeholder="请选择" @change="onTypeChange"><el-option v-for="(label, value) in inTypes" :key="value" :label="label" :value="Number(value)" /></el-select></el-form-item>
+        <el-form-item v-if="form.inType === 1 || form.inType === 2" :label="form.inType === 1 ? '供应商' : '客户'" required>
+          <el-select v-model="form.bizId" filterable remote :remote-method="loadBusinesses" :loading="businessLoading" style="width:100%" placeholder="输入名称搜索">
+            <el-option v-for="item in businesses" :key="item.id" :label="item.name" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="仓库" required><el-select v-model="form.warehouseId" filterable style="width:100%" placeholder="请选择仓库" @change="onWarehouseChange"><el-option v-for="warehouse in warehouses" :key="warehouse.warehouseId" :label="warehouse.warehouseName" :value="warehouse.warehouseId" /></el-select></el-form-item>
+        <el-form-item label="备注"><el-input v-model="form.remark" maxlength="500" placeholder="请输入备注" /></el-form-item>
+      </el-form>
+      <el-table class="editor-items" :data="form.items" border row-key="key" empty-text="请添加至少一条商品明细">
+        <el-table-column label="商品" min-width="205"><template #header><span class="required-label">* </span>商品</template><template #default="{row}"><el-select v-model="row.goodsId" filterable remote :remote-method="loadGoods" :loading="goodsLoading" placeholder="搜索商品" style="width:100%"><el-option v-for="goods in goodsOptions" :key="goods.goodsId" :label="`${goods.goodsCode} · ${goods.goodsName}`" :value="goods.goodsId" /></el-select></template></el-table-column>
+        <el-table-column label="数量" width="105"><template #header><span class="required-label">* </span>数量</template><template #default="{row}"><el-input-number v-model="row.qty" :min="1" :max="2147483647" :precision="0" :controls="false" style="width:100%" /></template></el-table-column>
+        <el-table-column label="单价" width="115"><template #default="{row}"><el-input-number v-model="row.price" :min="0" :max="9999999999.99" :precision="2" :controls="false" style="width:100%" /></template></el-table-column>
+        <el-table-column label="批次号" width="155"><template #default="{row}"><el-input v-model="row.batchNo" maxlength="50" placeholder="可不填" /></template></el-table-column>
+        <el-table-column label="生产日期" width="165"><template #default="{row}"><el-date-picker v-model="row.productionDate" type="date" format="YYYY/MM/DD" value-format="YYYY-MM-DD" placeholder="可不填" style="width:100%" /></template></el-table-column>
+        <el-table-column label="失效日期" width="165"><template #default="{row}"><el-date-picker v-model="row.expireDate" type="date" format="YYYY/MM/DD" value-format="YYYY-MM-DD" placeholder="可不填" style="width:100%" /></template></el-table-column>
+        <el-table-column label="上架库位" min-width="155"><template #header><span class="required-label">* </span>上架库位</template><template #default="{row}"><el-select v-model="row.locationId" filterable placeholder="请选择库位" style="width:100%"><el-option v-for="location in availableLocations" :key="location.locationId" :label="location.locationCode" :value="location.locationId" /></el-select></template></el-table-column>
+        <el-table-column label="操作" width="80" fixed="right"><template #default="{row}"><el-button link type="danger" @click="removeItem(row.key)">删除</el-button></template></el-table-column>
+      </el-table>
+      <div class="editor-bottom"><el-button class="add-detail" type="primary" plain @click="addItem">＋ 添加明细</el-button><span>数量合计：<strong>{{ draftTotalQty }}</strong></span></div>
+      <template #footer><el-button type="primary" :loading="saving" @click="saveDraft">保存草稿</el-button><el-button :disabled="saving" @click="editing=false">取消</el-button></template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import {computed, onMounted, ref} from 'vue'
+import {ElMessage, ElMessageBox} from 'element-plus'
+import WmsHeader from '@/components/WmsHeader.vue'
+import InboundSidebar from '@/components/InboundSidebar.vue'
+import {warehouseTree} from '@/api/warehouse'
+import {listSuppliers} from '@/api/supplier'
+import {listCustomers} from '@/api/customer'
+import {listGoods} from '@/api/goods'
+import {listStockIn, selectStockInById, insertStockIn, updateStockIn, deleteStockInById,
+  deleteStockIns, submitStockIn, approveStockIn, rejectStockIn, cancelStockIn, executeStockIn} from '@/api/stockIn'
+import {stockInRowActions} from '@/utils/stockInRowActions'
+
+const inTypes = {1:'采购入库', 2:'销售退货入库', 3:'调拨入库', 4:'其他入库'}
+const statuses = {0:{label:'草稿',tag:'info'},1:{label:'待审核',tag:'warning'},2:{label:'已审核',tag:'primary'},3:{label:'已入库',tag:'success'},4:{label:'已取消',tag:'info'}}
+const actions = {submit:{label:'提交审核',run:submitStockIn},approve:{label:'审核通过',run:approveStockIn},reject:{label:'驳回',run:rejectStockIn},cancel:{label:'取消',run:cancelStockIn},execute:{label:'执行入库',run:executeStockIn}}
+const rows = ref([]), selected = ref([]), total = ref(0), pageNum = ref(1), pageSize = ref(10)
+const filters = ref({stockInNo:'',inType:null,status:null,warehouseId:null,createTimeStart:'',createTimeEnd:''})
+let applied = {}, listVersion = 0, itemKey = 0
+const loading = ref(false), error = ref(''), actionBusy = ref(false)
+const warehouses = ref([]), lookupError = ref('')
+const detailVisible = ref(false), detailLoading = ref(false), detailError = ref(''), detail = ref({})
+const editing = ref(false), saving = ref(false), form = ref(emptyDraft())
+const businesses = ref([]), businessLoading = ref(false), goodsOptions = ref([]), goodsLoading = ref(false)
+const availableLocations = computed(() => warehouses.value.find(w => w.warehouseId === form.value.warehouseId)
+  ?.children?.flatMap(area => area.children || []) || [])
+const draftTotalQty = computed(() => form.value.items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0))
+function formatTime(value) { return value?.replace('T', ' ') || '—' }
+function warehouseName(id) { return warehouses.value.find(w => w.warehouseId === id)?.warehouseName || '—' }
+function emptyItem() { return {key:++itemKey, goodsId:null, qty:1, price:null, batchNo:'', productionDate:null, expireDate:null, locationId:null} }
+function emptyDraft() { return {stockInId:null, stockInNo:'', inType:null, bizId:null, warehouseId:null, remark:'', items:[emptyItem()]} }
+
+async function loadWarehouses() {
+  lookupError.value = ''
+  try { warehouses.value = await warehouseTree() || [] }
+  catch (e) { lookupError.value = e.message }
+}
+async function load() {
+  const current = ++listVersion
+  loading.value = true
+  error.value = ''
+  selected.value = []
+  try {
+    const data = await listStockIn({...applied,pageNum:pageNum.value,pageSize:pageSize.value})
+    if (current !== listVersion) return
+    rows.value = data.records || []
+    total.value = data.total || 0
+    if (pageNum.value > 1 && !rows.value.length) { pageNum.value = Math.max(1, Math.ceil(total.value / pageSize.value)); await load() }
+  } catch (e) {
+    if (current === listVersion) { error.value = e.message; rows.value = []; total.value = 0 }
+  } finally { if (current === listVersion) loading.value = false }
+}
+function search() {
+  if (filters.value.createTimeStart && filters.value.createTimeEnd && filters.value.createTimeStart > filters.value.createTimeEnd) {
+    ElMessage.warning('开始日期不能晚于结束日期')
+    return
+  }
+  applied = Object.fromEntries(Object.entries(filters.value).filter(([,value]) => value !== '' && value != null))
+  pageNum.value = 1
+  load()
+}
+function reset() {
+  filters.value = {stockInNo:'',inType:null,status:null,warehouseId:null,createTimeStart:'',createTimeEnd:''}
+  search()
+}
+async function loadDetail() {
+  if (!detail.value.stockInId) return
+  detailLoading.value = true
+  detailError.value = ''
+  try { detail.value = await selectStockInById(detail.value.stockInId) }
+  catch (e) { detailError.value = e.message }
+  finally { detailLoading.value = false }
+}
+function openDetail(row) { detail.value = {stockInId:row.stockInId,stockInNo:row.stockInNo}; detailVisible.value = true; loadDetail() }
+async function loadBusinesses(query = '') {
+  if (form.value.inType !== 1 && form.value.inType !== 2) { businesses.value = []; return }
+  const inType = form.value.inType
+  const selected = businesses.value.find(item => item.id === form.value.bizId)
+  businessLoading.value = true
+  try {
+    const data = inType === 1
+      ? await listSuppliers({pageNum:1,pageSize:100,supplierName:query})
+      : await listCustomers({pageNum:1,pageSize:100,customerName:query})
+    if (form.value.inType !== inType) return
+    businesses.value = (data.records || []).map(item => ({id:inType === 1 ? item.supplierId : item.customerId,
+      name:inType === 1 ? item.supplierName : item.customerName}))
+    if (selected && !businesses.value.some(item => item.id === selected.id)) businesses.value.push(selected)
+  } catch (e) { ElMessage.error(e.message) }
+  finally { businessLoading.value = false }
+}
+async function loadGoods(query = '') {
+  const selectedIds = new Set(form.value.items.map(item => item.goodsId))
+  const selected = goodsOptions.value.filter(item => selectedIds.has(item.goodsId))
+  goodsLoading.value = true
+  try {
+    const data = await listGoods({pageNum:1,pageSize:100,goodsName:query})
+    goodsOptions.value = data.records || []
+    for (const item of selected) if (!goodsOptions.value.some(goods => goods.goodsId === item.goodsId)) goodsOptions.value.push(item)
+  } catch (e) { ElMessage.error(e.message) }
+  finally { goodsLoading.value = false }
+}
+function onTypeChange() { form.value.bizId = null; loadBusinesses() }
+function onWarehouseChange() { form.value.items.forEach(item => { item.locationId = null }) }
+function addItem() { form.value.items.push(emptyItem()) }
+function removeItem(key) { form.value.items = form.value.items.filter(item => item.key !== key) }
+async function openEditor(row) {
+  if (actionBusy.value) return
+  if (!warehouses.value.length) await loadWarehouses()
+  if (lookupError.value) { ElMessage.error(lookupError.value); return }
+  try {
+    if (row) {
+      const data = await selectStockInById(row.stockInId)
+      if (data.status !== 0) { ElMessage.warning('只有草稿入库单可以修改'); await load(); return }
+      form.value = {stockInId:data.stockInId,stockInNo:data.stockInNo,inType:data.inType,bizId:data.bizId,warehouseId:data.warehouseId,
+        remark:data.remark || '',items:(data.items || []).map(item => ({...item,key:++itemKey}))}
+      await loadBusinesses()
+      if (data.bizId && !businesses.value.some(item => item.id === data.bizId)) businesses.value.push({id:data.bizId,name:data.bizName || String(data.bizId)})
+      await loadGoods()
+      for (const item of data.items || []) if (!goodsOptions.value.some(goods => goods.goodsId === item.goodsId)) {
+        goodsOptions.value.push({goodsId:item.goodsId,goodsCode:item.goodsCode,goodsName:item.goodsName})
+      }
+    } else {
+      form.value = emptyDraft()
+      businesses.value = []
+      await loadGoods()
+    }
+    editing.value = true
+  } catch (e) { ElMessage.error(e.message) }
+}
+function validateDraft() {
+  if (!form.value.inType || !form.value.warehouseId) return '请选择入库类型和仓库'
+  if ((form.value.inType === 1 || form.value.inType === 2) && !form.value.bizId) return '请选择供应商或客户'
+  if (!form.value.items.length) return '请添加至少一条商品明细'
+  for (const item of form.value.items) {
+    if (!item.goodsId || !item.locationId || !Number.isInteger(item.qty) || item.qty <= 0) return '请填写每条明细的商品、数量和库位'
+    if (item.productionDate && item.expireDate && item.expireDate < item.productionDate) return '失效日期不能早于生产日期'
+  }
+  return ''
+}
+async function saveDraft() {
+  if (saving.value) return
+  const problem = validateDraft()
+  if (problem) { ElMessage.warning(problem); return }
+  saving.value = true
+  const data = {stockInId:form.value.stockInId,inType:form.value.inType,
+    bizId:form.value.inType <= 2 ? form.value.bizId : null,warehouseId:form.value.warehouseId,
+    remark:form.value.remark,items:form.value.items.map(item => ({goodsId:item.goodsId,qty:item.qty,
+      price:item.price ?? null,batchNo:item.batchNo || '',productionDate:item.productionDate || null,
+      expireDate:item.expireDate || null,locationId:item.locationId}))}
+  try {
+    if (data.stockInId) await updateStockIn(data)
+    else await insertStockIn(data)
+    editing.value = false
+    ElMessage.success('草稿保存成功')
+    await load()
+  } catch (e) { ElMessage.error(e.message) }
+  finally { saving.value = false }
+}
+async function runAction(row, kind) {
+  if (actionBusy.value) return
+  const action = actions[kind]
+  try {
+    await ElMessageBox.confirm(`确定对入库单 ${row.stockInNo} 执行“${action.label}”？`, '系统提示',
+      {type:'warning',confirmButtonText:'确定',cancelButtonText:'取消'})
+    actionBusy.value = true
+    await action.run(row.stockInId)
+    ElMessage.success(action.label + '成功')
+    await load()
+  } catch (e) { if (e !== 'cancel' && e !== 'close') ElMessage.error(e?.message || '操作失败') }
+  finally { actionBusy.value = false }
+}
+function performRowAction(row, kind) {
+  if (kind === 'detail') return openDetail(row)
+  if (kind === 'edit') return openEditor(row)
+  if (kind === 'delete') return removeDrafts([row])
+  return runAction(row, kind)
+}
+async function removeDrafts(targets) {
+  if (actionBusy.value || !targets.length) return
+  try {
+    await ElMessageBox.confirm(`确定删除选中的 ${targets.length} 张草稿入库单？`, '系统提示',
+      {type:'warning',confirmButtonText:'删除',cancelButtonText:'取消'})
+    actionBusy.value = true
+    if (targets.length === 1) await deleteStockInById(targets[0].stockInId)
+    else await deleteStockIns(targets.map(item => item.stockInId))
+    ElMessage.success('删除成功')
+    await load()
+  } catch (e) { if (e !== 'cancel' && e !== 'close') ElMessage.error(e?.message || '删除失败') }
+  finally { actionBusy.value = false }
+}
+onMounted(() => { load(); loadWarehouses() })
+</script>
+
+<style scoped>
+.stock-in-shell { min-height: 100vh; background: #f3f6fa; font: 16px/1.5 "Microsoft YaHei", sans-serif; --el-color-primary:#3289ee; --el-font-size-base:16px; --el-component-size:40px; }
+.layout { display: flex; min-height: calc(100vh - 88px); }
+main { padding: 24px; min-width: 0; flex: 1; }
+.el-breadcrumb { margin-bottom: 22px; font-size: 15px; }
+.panel { padding: 24px; background: #fff; border: 1px solid #e6ecf3; border-radius: 12px; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+h1 { margin: 0 0 6px; color: #1e293b; font-size: 24px; }
+.heading p { margin: 0; color: #64748b; }
+.heading span { color: #64748b; white-space: nowrap; }
+.filters { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 20px 20px 0; margin-bottom: 20px; background: #f7f9fc; border: 1px solid #edf1f6; border-radius: 8px; }
+.filters :deep(.el-form-item) { margin-right: 0; margin-bottom: 20px; }
+.filters :deep(.el-input) { width: 205px; }
+.actions { display: flex; gap: 12px; margin-bottom: 18px; }
+.actions :deep(.el-button + .el-button) { margin-left: 0; }
+.nowrap { white-space: nowrap; }
+:deep(.el-button), :deep(.el-form-item__label), :deep(.el-input__inner), :deep(.el-select__selected-item), :deep(.el-textarea__inner) { font-size: 16px; }
+:deep(.el-table) { font-size: 18px; --el-table-header-bg-color:#f1f5fa; --el-table-header-text-color:#475569; --el-table-text-color:#334155; border: 1px solid #e8edf4; border-radius: 8px; }
+:deep(.el-table th.el-table__cell) { height: 54px; font-weight: 600; }
+:deep(.el-table td.el-table__cell) { min-height: 62px; padding: 12px 0; }
+:deep(.el-table .cell) { line-height: 26px; }
+:deep(.el-tag) { font-size: 16px; }
+.el-pagination { justify-content: flex-end; margin-top: 24px; }
+.el-alert { margin-bottom: 16px; }
+.detail-summary { margin-bottom: 20px; }
+.edit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin-bottom: 12px; }
+.edit-form :deep(.el-form-item) { margin-bottom: 16px; }
+.editor-items :deep(.el-table__cell) { padding: 7px 0; }
+.editor-items :deep(.cell) { padding: 0 7px; }
+.editor-items :deep(.el-input__wrapper), .editor-items :deep(.el-select__wrapper) { min-height: 34px; }
+.editor-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.editor-bottom strong { color: #3289ee; }
+.add-detail { border-style: dashed; }
+.required-label { color: #f56c6c; }
+@media (max-width: 800px) { main { padding: 12px; } .panel { padding: 16px; } .edit-form { grid-template-columns: 1fr; } .el-pagination { overflow: auto; justify-content: flex-start; } }
+@media (max-width: 560px) { .layout { display: block; } .filters :deep(.el-form-item) { width: 100%; } }
+</style>

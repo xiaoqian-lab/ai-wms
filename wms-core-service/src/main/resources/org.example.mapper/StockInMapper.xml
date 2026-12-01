@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.StockInMapper">
+    <resultMap id="StockInResult" type="org.example.entity.StockIn">
+        <id property="stockInId" column="stock_in_id"/>
+        <result property="stockInNo" column="stock_in_no"/>
+        <result property="inType" column="in_type"/>
+        <result property="bizId" column="biz_id"/>
+        <result property="warehouseId" column="warehouse_id"/>
+        <result property="totalQty" column="total_qty"/>
+        <result property="status" column="status"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="remark" column="remark"/>
+        <!-- 联表查询填充的展示字段 -->
+        <result property="warehouseName" column="warehouse_name"/>
+        <result property="bizName" column="biz_name"/>
+    </resultMap>
+
+    <sql id="selectStockInVo">
+        select si.stock_in_id, si.stock_in_no, si.in_type, si.biz_id, si.warehouse_id, si.total_qty,
+               si.status, si.create_by, si.create_time, si.remark,
+               w.warehouse_name,
+               ifnull(s.supplier_name, c.customer_name) as biz_name
+        from stock_in si
+            left join warehouse w on si.warehouse_id = w.warehouse_id
+            left join supplier s on si.in_type = 1 and s.supplier_id = si.biz_id
+            left join customer c on si.in_type = 2 and c.customer_id = si.biz_id
+    </sql>
+
+
+    <!-- 分页查询入库单列表 -->
+    <select id="selectStockInList" resultMap="StockInResult">
+        <include refid="selectStockInVo" />
+        <where>
+            <if test="stockIn != null">
+                <if test="stockIn.stockInNo != null and stockIn.stockInNo != ''">
+                    and si.stock_in_no like concat('%', #{stockIn.stockInNo}, '%')
+                </if>
+                <if test="stockIn.inType != null">
+                    and si.in_type = #{stockIn.inType}
+                </if>
+                <if test="stockIn.bizId != null">
+                    and si.biz_id = #{stockIn.bizId}
+                </if>
+                <if test="stockIn.warehouseId != null">
+                    and si.warehouse_id = #{stockIn.warehouseId}
+                </if>
+                <if test="stockIn.status != null">
+                    and si.status = #{stockIn.status}
+                </if>
+                <if test="stockIn.createTimeStart != null">
+                    and si.create_time &gt;= #{stockIn.createTimeStart}
+                </if>
+                <if test="stockIn.createTimeEnd != null">
+                    and si.create_time &lt; date_add(#{stockIn.createTimeEnd}, interval 1 day)
+                </if>
+            </if>
+        </where>
+        order by si.stock_in_id desc
+    </select>
+
+
+    <!-- 根据入库单ID查询入库单主单（联表带出名称）-->
+    <select id="selectStockInByStockId" resultMap="StockInResult">
+        <include refid="selectStockInVo" />
+        where si.stock_in_id = #{stockId}
+    </select>
+
+
+    <!-- 查询单号前缀下的最大单号 -->
+    <select id="selectStockInMaxNo" resultType="java.lang.String">
+        select max(stock_in_no) from stock_in where stock_in_no like concat(#{prefix}, '%')
+    </select>
+</mapper>

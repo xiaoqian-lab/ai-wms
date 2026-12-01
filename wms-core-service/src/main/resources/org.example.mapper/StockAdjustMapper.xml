@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.StockAdjustMapper">
+
+    <resultMap id="StockAdjustResult" type="org.example.entity.StockAdjust">
+        <id property="adjustId" column="adjust_id"/>
+        <result property="adjustNo" column="adjust_no"/>
+        <result property="adjustType" column="adjust_type"/>
+        <result property="warehouseId" column="warehouse_id"/>
+        <result property="locationId" column="location_id"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="qty" column="qty"/>
+        <result property="reason" column="reason"/>
+        <result property="status" column="status"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="remark" column="remark"/>
+        <!-- 联表查询填充的展示字段 -->
+        <result property="warehouseName" column="warehouse_name"/>
+        <result property="locationCode" column="location_code"/>
+        <result property="goodsCode" column="goods_code"/>
+        <result property="goodsName" column="goods_name"/>
+    </resultMap>
+
+    <sql id="selectStockAdjustVo">
+        select sa.adjust_id,sa.adjust_no, sa.adjust_type, sa.warehouse_id, sa.location_id,
+               sa.goods_id,sa.batch_no, sa.qty,sa.reason,sa.status,sa.create_by,sa.create_time, sa.remark,
+               w.warehouse_name,
+               l.location_code,
+               g.goods_code, g.goods_name
+        from stock_adjust sa
+        left join warehouse w on sa.warehouse_id = w.warehouse_id
+        left join location l on sa.location_id = l.location_id
+        left join goods g on sa.goods_id = g.goods_id
+    </sql>
+
+    <select id="selectStockAdjustList" resultMap="StockAdjustResult">
+        <include refid="selectStockAdjustVo"/>
+        <where>
+            <if test="stockAdjust != null">
+                <if test="stockAdjust.adjustNo != null and stockAdjust.adjustNo != ''">
+                    and sa.adjust_no like concat('%', #{stockAdjust.adjustNo}, '%')
+                </if>
+                <if test="stockAdjust.adjustType != null">
+                    and sa.adjust_type = #{stockAdjust.adjustType}
+                </if>
+                <if test="stockAdjust.status != null">
+                    and sa.status = #{stockAdjust.status}
+                </if>
+                <if test="stockAdjust.warehouseId != null">
+                    and sa.warehouse_id = #{stockAdjust.warehouseId}
+                </if>
+                <if test="stockAdjust.locationId != null">
+                    and sa.location_id = #{stockAdjust.locationId}
+                </if>
+                <if test="stockAdjust.goodsId != null">
+                    and sa.goods_id = #{stockAdjust.goodsId}
+                </if>
+                <if test="stockAdjust.batchNo != null and stockAdjust.batchNo != ''">
+                    and sa.batch_no like concat('%', #{stockAdjust.batchNo}, '%')
+                </if>
+                <if test="stockAdjust.goodsKeyword != null and stockAdjust.goodsKeyword != ''">
+                    and (g.goods_code like concat('%', #{stockAdjust.goodsKeyword}, '%')
+                         or g.goods_name like concat('%', #{stockAdjust.goodsKeyword}, '%'))
+                </if>
+                <if test="stockAdjust.beginTime != null and stockAdjust.beginTime != ''">
+                    and sa.create_time &gt;= #{stockAdjust.beginTime}
+                </if>
+                <if test="stockAdjust.endTime != null and stockAdjust.endTime != ''">
+                    and sa.create_time &lt;= #{stockAdjust.endTime}
+                </if>
+            </if>
+        </where>
+        order by sa.adjust_id desc
+    </select>
+    <select id="selectStockAdjustByAdjustId" resultMap="StockAdjustResult">
+        <include refid="selectStockAdjustVo"/>
+        where sa.adjust_id = #{adjustId}
+    </select>
+
+    <select id="selectStockAdjustMaxNo" resultType="java.lang.String">
+        select max(adjust_no) from stock_adjust where adjust_no like concat(#{prefix}, '%')
+    </select>
+</mapper>
