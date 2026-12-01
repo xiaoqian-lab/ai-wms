@@ -4,7 +4,7 @@ import { menuTree } from './menuTree.js'
 export function topNavigation(menus = [], currentPath = '') {
     const active = menus.filter(menu => menu.status !== 0)
     return menuTree(active)
-        .filter(node => node.menuType === 'D' && node.children.length)
+        .filter(node => node.menuType === 'D')
         .map(node => ({
             menuId: node.menuId,
             menuName: node.menuName,

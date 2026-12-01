@@ -251,9 +251,11 @@ VALUES (1, 1, 'A-01-01', 1, '2026-10-30 09:15:00', '左一通道-底层'),
        (10, 6, 'B-01-02', 1, '2026-10-30 09:24:00', '高新仓标准货架-二层'),
        (11, 7, 'R-01-01', 1, '2026-10-30 09:25:00', '退货良品重新上架暂存');
 
--- 入库单、明细、实时库存与库存流水（按依赖顺序清理）
+-- 入库单、明细、实时库存与库存流水
 DROP TABLE IF EXISTS `inventory_log`;
 DROP TABLE IF EXISTS `inventory`;
+DROP TABLE IF EXISTS `stock_out_item`;
+DROP TABLE IF EXISTS `stock_out`;
 DROP TABLE IF EXISTS `stock_in_item`;
 DROP TABLE IF EXISTS `stock_in`;
 
@@ -313,6 +315,53 @@ VALUES (1, 1, 1, 20, 49.90, 'B20261030A', '2026-10-20', '2031-10-20', 1),
        (8, 6, 9, 15, 22.50, 'B20261030H', '2026-10-26', '2031-10-26', 4),
        (9, 7, 8, 6, 38.00, 'B20261030I', '2026-10-26', '2031-10-26', 10),
        (10, 8, 3, 18, 259.00, 'B20261030J', '2026-10-27', '2031-10-27', 9);
+
+CREATE TABLE `stock_out` (
+    `stock_out_id` bigint NOT NULL AUTO_INCREMENT COMMENT '出库单ID',
+    `stock_out_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '出库单号(CK+日期+4位流水)',
+    `out_type` int NOT NULL COMMENT '出库类型(1销售出库 2采购退货出库 3调拨出库 4其他出库)',
+    `biz_id` bigint NULL DEFAULT NULL COMMENT '往来对象ID(销售=客户ID，采购退货=供应商ID，调拨/其他=NULL)',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID(关联warehouse.warehouse_id)',
+    `total_qty` int NOT NULL DEFAULT 0 COMMENT '总数量(明细汇总)',
+    `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0草稿 1待审核 2已审核 3已出库 4已取消)',
+    `create_by` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '制单人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`stock_out_id`) USING BTREE,
+    UNIQUE INDEX `uk_stock_out_no` (`stock_out_no` ASC) USING BTREE,
+    INDEX `idx_stock_out_warehouse` (`warehouse_id` ASC) USING BTREE,
+    INDEX `idx_stock_out_status` (`status` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '出库单' ROW_FORMAT = DYNAMIC;
+
+-- 出库单示例覆盖草稿、待审核、已审核及已取消；执行出库后由服务写入实时库存和流水。
+INSERT INTO `stock_out` (`stock_out_id`, `stock_out_no`, `out_type`, `biz_id`, `warehouse_id`, `total_qty`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, 'CK202610300001', 1, 1, 1, 5, 0, 'admin', '2026-10-30 15:00:00', '销售出库草稿'),
+       (2, 'CK202610300002', 2, 1, 1, 3, 1, 'admin', '2026-10-30 15:10:00', '采购退货待审核'),
+       (3, 'CK202610300003', 1, 2, 2, 4, 2, 'admin', '2026-10-30 15:20:00', '销售出库已审核');
+
+INSERT INTO `stock_out` (`stock_out_id`, `stock_out_no`, `out_type`, `warehouse_id`, `total_qty`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (4, 'CK202610300004', 4, 1, 2, 4, 'admin', '2026-10-30 15:30:00', '其他出库已取消');
+
+CREATE TABLE `stock_out_item` (
+    `item_id` bigint NOT NULL AUTO_INCREMENT COMMENT '明细ID',
+    `stock_out_id` bigint NOT NULL COMMENT '出库单ID',
+    `goods_id` bigint NOT NULL COMMENT '商品ID',
+    `qty` int NOT NULL COMMENT '出库数量',
+    `price` decimal(12,2) NULL DEFAULT NULL COMMENT '单价(选填)',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号',
+    `production_date` date NULL DEFAULT NULL COMMENT '生产日期(选填)',
+    `expire_date` date NULL DEFAULT NULL COMMENT '失效日期(选填)',
+    `location_id` bigint NOT NULL COMMENT '拣货库位ID(关联location.location_id)',
+    PRIMARY KEY (`item_id`) USING BTREE,
+    INDEX `idx_item_stock_out` (`stock_out_id` ASC) USING BTREE,
+    INDEX `idx_item_goods` (`goods_id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '出库单明细' ROW_FORMAT = DYNAMIC;
+
+INSERT INTO `stock_out_item` (`item_id`, `stock_out_id`, `goods_id`, `qty`, `price`, `batch_no`, `production_date`, `expire_date`, `location_id`)
+VALUES (1, 1, 1, 5, 49.90, 'B20261030A', '2026-10-20', '2031-10-20', 1),
+       (2, 2, 1, 3, 49.90, 'B20261030A', '2026-10-20', '2031-10-20', 1),
+       (3, 3, 3, 4, 259.00, 'B20261030J', '2026-10-27', '2031-10-27', 9),
+       (4, 4, 2, 2, 129.00, 'B20261030B', '2026-10-21', '2031-10-21', 2);
 
 CREATE TABLE `inventory` (
     `inventory_id` bigint NOT NULL AUTO_INCREMENT COMMENT '库存ID',

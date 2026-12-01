@@ -10,6 +10,8 @@ export default createRouter({ history: createWebHistory(), routes: [
  { path: '/suppliers', component: () => import('@/views/wms/supplier/index.vue') },
  { path: '/inbound', redirect: '/stock-in' },
  { path: '/stock-in', component: () => import('@/views/wms/stockIn/index.vue') },
+ { path: '/outbound', redirect: '/stock-out' },
+ { path: '/stock-out', component: () => import('@/views/wms/stockOut/index.vue') },
  { path: '/base-data', redirect: '/suppliers' },
  { path: '/index', component: () => import('@/views/system/index.vue') },
  { path: '/users', component: () => import('@/views/system/user/index.vue') },

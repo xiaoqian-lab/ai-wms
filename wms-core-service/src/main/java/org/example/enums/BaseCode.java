@@ -25,6 +25,7 @@ public enum BaseCode implements ResponseCode {
     LOCATION_NOT_FOUND(40407, "库位不存在"),
     LOCATION_CODE_EXISTS(40011, "库区内库位编码已存在"),
     STOCK_IN_NOT_FOUND(40408, "入库单不存在"),
+    STOCK_OUT_NOT_FOUND(40409, "出库单不存在"),
     FILE_TOO_LARGE(41301, "文件过大，请上传不超过5MB的Excel文件"),
     SYSTEM_ERROR(-1, "系统异常，请稍后重试"),
     ;

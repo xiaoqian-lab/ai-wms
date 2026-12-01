@@ -8,6 +8,13 @@
         ON DUPLICATE KEY UPDATE qty = qty + VALUES(qty)
     </insert>
 
+    <update id="subtractStockOutQty">
+        UPDATE inventory SET qty = qty - #{qty}
+        WHERE warehouse_id = #{warehouseId} AND location_id = #{locationId}
+          AND goods_id = #{goodsId} AND batch_no = #{batchNo}
+          AND qty - frozen_qty &gt;= #{qty}
+    </update>
+
     <select id="selectByKeyForUpdate" resultType="org.example.entity.Inventory">
         SELECT inventory_id, warehouse_id, location_id, goods_id, batch_no, qty, frozen_qty
         FROM inventory

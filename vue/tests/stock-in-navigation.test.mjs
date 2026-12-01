@@ -10,6 +10,7 @@ const menus = [
     { menuId: 11, parentId: 10, menuName: '供应商管理', path: '/suppliers', menuType: 'M', sortOrder: 10 },
     { menuId: 30, parentId: 0, menuName: '系统管理', path: '/system', menuType: 'D', sortOrder: 99 },
     { menuId: 31, parentId: 30, menuName: '用户管理', path: '/users', menuType: 'M', sortOrder: 10 },
+    { menuId: 40, parentId: 0, menuName: '出库管理', path: '/outbound', menuType: 'D', sortOrder: 60 },
 ]
 
 test('top navigation follows configured directories and highlights only the active branch', () => {
@@ -17,11 +18,12 @@ test('top navigation follows configured directories and highlights only the acti
         [menuName, path, active]), [
         ['基础数据', '/suppliers', true],
         ['入库管理', '/stock-in', false],
+        ['出库管理', '/outbound', false],
         ['系统管理', '/users', false],
     ])
-    assert.deepEqual(topNavigation(menus, '/stock-in').map(menu => menu.active), [false, true, false])
+    assert.deepEqual(topNavigation(menus, '/stock-in').map(menu => menu.active), [false, true, false, false])
     assert.deepEqual(topNavigation(menus.map(menu => menu.menuId === 21 ? { ...menu, status: 0 } : menu), '/suppliers')
-        .map(menu => menu.menuName), ['基础数据', '系统管理'])
+        .map(menu => menu.menuName), ['基础数据', '入库管理', '出库管理', '系统管理'])
 })
 
 test('stock-in row actions follow the document status', () => {
