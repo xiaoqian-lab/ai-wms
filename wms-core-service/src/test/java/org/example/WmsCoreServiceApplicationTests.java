@@ -30,7 +30,7 @@ class WmsCoreServiceApplicationTests {
                 .getResultMappings().stream().map(mapping -> mapping.getProperty()).collect(Collectors.toSet());
         assertEquals(Set.of("logId", "bizType", "bizNo", "warehouseId", "locationId", "goodsId",
                 "batchNo", "beforeQty", "changeQty", "afterQty", "createTime",
-                "warehouseName", "locationCode"), logProperties);
+                "warehouseName", "locationCode", "goodsCode", "goodsName", "spec", "unit"), logProperties);
         var stockInProperties = configuration.getResultMap("org.example.mapper.StockInMapper.StockInResult")
                 .getResultMappings().stream().map(mapping -> mapping.getProperty()).collect(Collectors.toSet());
         assertEquals(Set.of("stockInId", "stockInNo", "inType", "bizId", "warehouseId", "totalQty",

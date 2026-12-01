@@ -10,14 +10,15 @@ test('inventory sidebar follows authorized menu order and omits disabled pages',
     { menuId: 3, parentId: 1, path: '/inventory-logs', menuName: '库存流水', menuType: 'M', sortOrder: 20 },
     { menuId: 2, parentId: 1, path: '/inventory-stock', menuName: '实时库存', menuType: 'M', sortOrder: 10 },
     { menuId: 4, parentId: 1, path: '/inventory-adjust', menuName: '库存调整', menuType: 'M', component: 'wms/stockAdjust/index', sortOrder: 30 },
+    { menuId: 5, parentId: 1, path: '/inventory-move', menuName: '移库管理', menuType: 'M', component: 'wms/stockMove/index', sortOrder: 40 },
   ]
-  assert.deepEqual(inventoryMenus(menus).map(menu => menu.path), ['/inventory-stock', '/inventory-logs', '/inventory-adjust'])
+  assert.deepEqual(inventoryMenus(menus).map(menu => menu.path), ['/inventory-stock', '/inventory-logs', '/inventory-adjust', '/inventory-move'])
   assert.deepEqual(topNavigation(menus, '/inventory-logs').map(menu => [menu.path, menu.active]),
     [['/inventory-stock', true]])
   assert.deepEqual(inventoryMenus(menus.map(menu => menu.menuId === 2 ? { ...menu, status: 0 } : menu))
-    .map(menu => menu.path), ['/inventory-logs', '/inventory-adjust'])
-  assert.deepEqual(inventoryMenus(menus.slice(1).map(menu => menu.menuId === 4 ? menu : { ...menu, component: 'wms/inventory/index' }))
-    .map(menu => menu.path), ['/inventory-stock', '/inventory-logs', '/inventory-adjust'])
+    .map(menu => menu.path), ['/inventory-logs', '/inventory-adjust', '/inventory-move'])
+  assert.deepEqual(inventoryMenus(menus.slice(1).map(menu => [4, 5].includes(menu.menuId) ? menu : { ...menu, component: 'wms/inventory/index' }))
+    .map(menu => menu.path), ['/inventory-stock', '/inventory-logs', '/inventory-adjust', '/inventory-move'])
 })
 
 test('location options follow selected warehouse', () => {

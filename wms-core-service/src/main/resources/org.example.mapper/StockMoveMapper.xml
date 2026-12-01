@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.StockMoveMapper">
+
+    <resultMap id="StockMoveResult" type="org.example.entity.StockMove">
+        <id property="moveId" column="move_id"/>
+        <result property="moveNo" column="move_no"/>
+        <result property="warehouseId" column="warehouse_id"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="fromLocationId" column="from_location_id"/>
+        <result property="toLocationId" column="to_location_id"/>
+        <result property="qty" column="qty"/>
+        <result property="status" column="status"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="remark" column="remark"/>
+        <result property="warehouseName" column="warehouse_name"/>
+        <result property="goodsCode" column="goods_code"/>
+        <result property="goodsName" column="goods_name"/>
+        <result property="fromLocationCode" column="from_location_code"/>
+        <result property="toLocationCode" column="to_location_code"/>
+    </resultMap>
+
+    <sql id="selectStockMoveVo">
+        select sm.move_id, sm.move_no, sm.warehouse_id, sm.goods_id, sm.batch_no,
+               sm.from_location_id, sm.to_location_id, sm.qty, sm.status,
+               sm.create_by, sm.create_time, sm.remark,
+               w.warehouse_name, g.goods_code, g.goods_name,
+               source.location_code as from_location_code,
+               destination.location_code as to_location_code
+        from stock_move sm
+        left join warehouse w on sm.warehouse_id = w.warehouse_id
+        left join goods g on sm.goods_id = g.goods_id
+        left join location source on sm.from_location_id = source.location_id
+        left join location destination on sm.to_location_id = destination.location_id
+    </sql>
+
+    <select id="selectStockMoveList" resultMap="StockMoveResult">
+        <include refid="selectStockMoveVo"/>
+        <where>
+            <if test="stockMove != null">
+                <if test="stockMove.moveNo != null and stockMove.moveNo != ''">
+                    and sm.move_no like concat('%', #{stockMove.moveNo}, '%')
+                </if>
+                <if test="stockMove.status != null">
+                    and sm.status = #{stockMove.status}
+                </if>
+                <if test="stockMove.warehouseId != null">
+                    and sm.warehouse_id = #{stockMove.warehouseId}
+                </if>
+                <if test="stockMove.goodsId != null">
+                    and sm.goods_id = #{stockMove.goodsId}
+                </if>
+                <if test="stockMove.fromLocationId != null">
+                    and sm.from_location_id = #{stockMove.fromLocationId}
+                </if>
+                <if test="stockMove.toLocationId != null">
+                    and sm.to_location_id = #{stockMove.toLocationId}
+                </if>
+                <if test="stockMove.batchNo != null and stockMove.batchNo != ''">
+                    and sm.batch_no like concat('%', #{stockMove.batchNo}, '%')
+                </if>
+                <if test="stockMove.goodsKeyword != null and stockMove.goodsKeyword != ''">
+                    and (g.goods_code like concat('%', #{stockMove.goodsKeyword}, '%')
+                         or g.goods_name like concat('%', #{stockMove.goodsKeyword}, '%'))
+                </if>
+                <if test="stockMove.beginTime != null and stockMove.beginTime != ''">
+                    and sm.create_time &gt;= #{stockMove.beginTime}
+                </if>
+                <if test="stockMove.endTime != null and stockMove.endTime != ''">
+                    and sm.create_time &lt;= #{stockMove.endTime}
+                </if>
+            </if>
+        </where>
+        order by sm.move_id desc
+    </select>
+
+    <select id="selectStockMoveByMoveId" resultMap="StockMoveResult">
+        <include refid="selectStockMoveVo"/>
+        where sm.move_id = #{moveId}
+    </select>
+
+    <select id="selectStockMoveMaxNo" resultType="java.lang.String">
+        select max(move_no) from stock_move where move_no like concat(#{prefix}, '%')
+    </select>
+</mapper>

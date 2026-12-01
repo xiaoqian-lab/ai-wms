@@ -251,7 +251,8 @@ VALUES (1, 1, 'A-01-01', 1, '2026-10-30 09:15:00', '左一通道-底层'),
        (10, 6, 'B-01-02', 1, '2026-10-30 09:24:00', '高新仓标准货架-二层'),
        (11, 7, 'R-01-01', 1, '2026-10-30 09:25:00', '退货良品重新上架暂存');
 
--- 入库单、出库单、实时库存、库存流水与库存调整单
+-- 入库单、出库单、实时库存、库存流水、库存调整单与移库单
+DROP TABLE IF EXISTS `stock_move`;
 DROP TABLE IF EXISTS `stock_adjust`;
 DROP TABLE IF EXISTS `inventory_log`;
 DROP TABLE IF EXISTS `inventory`;
@@ -433,3 +434,29 @@ VALUES (1, 'TZ202610300001', 1, 1, 1, 1, 'B20261030A', -2, '抽检发现包装�
        (4, 'TZ202610300004', 4, 2, 9, 3, 'B20261030J', 2, '盘点发现账外库存', 0, 'admin', '2026-10-30 15:30:00', '盘盈草稿'),
        (5, 'TZ202610300005', 5, 1, 1, 1, 'B20261030A', -1, '盘点差异复核后取消', 4, 'admin', '2026-10-30 15:40:00', '已取消：未影响库存'),
        (6, 'TZ202610300006', 6, 1, 2, 2, 'B20261030B', -1, '其他原因调整示例', 1, 'admin', '2026-10-30 15:50:00', '待审核');
+
+-- 移库单；同一仓库内从源库位移至目标库位。
+CREATE TABLE `stock_move` (
+    `move_id` bigint NOT NULL AUTO_INCREMENT COMMENT '移库单ID',
+    `move_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '移库单号',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID(关联warehouse.warehouse_id)',
+    `goods_id` bigint NOT NULL COMMENT '商品ID(关联goods.goods_id)',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号(无批次填空字符串)',
+    `from_location_id` bigint NOT NULL COMMENT '源库位ID(关联location.location_id)',
+    `to_location_id` bigint NOT NULL COMMENT '目标库位ID(关联location.location_id)',
+    `qty` int NOT NULL COMMENT '移库数量(正数)',
+    `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0待移库 1已完成 2已取消)',
+    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '制单人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`move_id`) USING BTREE,
+    UNIQUE INDEX `uk_move_no` (`move_no` ASC) USING BTREE,
+    INDEX `idx_move_goods` (`goods_id` ASC) USING BTREE,
+    INDEX `idx_move_warehouse` (`warehouse_id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '移库单' ROW_FORMAT = DYNAMIC;
+
+-- 示例均未执行移库，不改变上面的实时库存与流水；单号 YK+日期+4位流水为本项目示例格式。
+INSERT INTO `stock_move` (`move_id`, `move_no`, `warehouse_id`, `goods_id`, `batch_no`, `from_location_id`, `to_location_id`, `qty`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, 'YK202610300001', 1, 1, 'B20261030A', 1, 3, 4, 0, 'admin', '2026-10-30 16:00:00', '中央仓货架内移库，待执行'),
+       (2, 'YK202610300002', 1, 2, 'B20261030B', 2, 4, 3, 0, 'admin', '2026-10-30 16:10:00', '中央仓库区间移库，待执行'),
+       (3, 'YK202610300003', 2, 3, 'B20261030J', 9, 10, 2, 2, 'admin', '2026-10-30 16:20:00', '高新分仓移库计划已取消');
