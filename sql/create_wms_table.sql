@@ -251,7 +251,8 @@ VALUES (1, 1, 'A-01-01', 1, '2026-10-30 09:15:00', '左一通道-底层'),
        (10, 6, 'B-01-02', 1, '2026-10-30 09:24:00', '高新仓标准货架-二层'),
        (11, 7, 'R-01-01', 1, '2026-10-30 09:25:00', '退货良品重新上架暂存');
 
--- 入库单、明细、实时库存与库存流水
+-- 入库单、出库单、实时库存、库存流水与库存调整单
+DROP TABLE IF EXISTS `stock_adjust`;
 DROP TABLE IF EXISTS `inventory_log`;
 DROP TABLE IF EXISTS `inventory`;
 DROP TABLE IF EXISTS `stock_out_item`;
@@ -404,3 +405,31 @@ INSERT INTO `inventory_log` (`log_id`, `biz_type`, `biz_no`, `warehouse_id`, `lo
 VALUES (1, 1, 'RK202610300001', 1, 1, 1, 'B20261030A', 0, 20, 20, '2026-10-30 10:10:00'),
        (2, 1, 'RK202610300001', 1, 2, 2, 'B20261030B', 0, 15, 15, '2026-10-30 10:10:00'),
        (3, 1, 'RK202610300008', 2, 9, 3, 'B20261030J', 0, 18, 18, '2026-10-30 14:10:00');
+
+CREATE TABLE `stock_adjust` (
+    `adjust_id` bigint NOT NULL AUTO_INCREMENT COMMENT '调整单ID',
+    `adjust_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '调整单号(TZ+yyyyMMdd+4位流水)',
+    `adjust_type` tinyint NOT NULL COMMENT '调整类型(1报损 2报溢 3赠品 4盘盈 5盘亏 6其他)',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID(关联warehouse.warehouse_id)',
+    `location_id` bigint NOT NULL COMMENT '库位ID(关联location.location_id)',
+    `goods_id` bigint NOT NULL COMMENT '商品ID(关联goods.goods_id)',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号(无批次填空字符串)',
+    `qty` int NOT NULL COMMENT '调整数量(带符号：报损/盘亏为负，报溢/赠品/盘盈为正)',
+    `reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '调整原因',
+    `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0草稿 1待审核 2已审核 3已执行 4已取消)',
+    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '制单人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`adjust_id`) USING BTREE,
+    UNIQUE INDEX `uk_adjust_no` (`adjust_no` ASC) USING BTREE,
+    INDEX `idx_adjust_goods` (`goods_id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '库存调整单' ROW_FORMAT = DYNAMIC;
+
+-- 示例调整单尚未执行，因此不改变上面的实时库存和库存流水示例。
+INSERT INTO `stock_adjust` (`adjust_id`, `adjust_no`, `adjust_type`, `warehouse_id`, `location_id`, `goods_id`, `batch_no`, `qty`, `reason`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, 'TZ202610300001', 1, 1, 1, 1, 'B20261030A', -2, '抽检发现包装破损', 0, 'admin', '2026-10-30 15:00:00', '草稿：待核实'),
+       (2, 'TZ202610300002', 2, 1, 2, 2, 'B20261030B', 5, '实物盘点数量多于系统记录', 1, 'admin', '2026-10-30 15:10:00', '待审核'),
+       (3, 'TZ202610300003', 3, 2, 9, 3, 'B20261030J', 3, '供应商赠送样品', 2, 'admin', '2026-10-30 15:20:00', '已审核：可执行调整'),
+       (4, 'TZ202610300004', 4, 2, 9, 3, 'B20261030J', 2, '盘点发现账外库存', 0, 'admin', '2026-10-30 15:30:00', '盘盈草稿'),
+       (5, 'TZ202610300005', 5, 1, 1, 1, 'B20261030A', -1, '盘点差异复核后取消', 4, 'admin', '2026-10-30 15:40:00', '已取消：未影响库存'),
+       (6, 'TZ202610300006', 6, 1, 2, 2, 'B20261030B', -1, '其他原因调整示例', 1, 'admin', '2026-10-30 15:50:00', '待审核');

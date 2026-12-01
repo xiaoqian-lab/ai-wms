@@ -15,6 +15,7 @@ export default createRouter({ history: createWebHistory(), routes: [
  { path: '/inventory-management', redirect: '/inventory-stock' },
  { path: '/inventory-stock', component: () => import('@/views/wms/inventory/index.vue') },
  { path: '/inventory-logs', component: () => import('@/views/wms/inventory/logs.vue') },
+ { path: '/inventory-adjust', component: () => import('@/views/wms/stockAdjust/index.vue') },
  { path: '/base-data', redirect: '/suppliers' },
  { path: '/index', component: () => import('@/views/system/index.vue') },
  { path: '/users', component: () => import('@/views/system/user/index.vue') },
