@@ -1,0 +1,28 @@
+package org.example.mapper;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import org.example.entity.Inventory;
+import org.example.vo.InventorySumVo;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.Collection;
+import java.util.List;
+
+public interface InventoryMapper extends BaseMapper<Inventory> {
+    /** 按唯一库存维度原子新增或累加入库数量。 */
+    int addStockInQty(@Param("warehouseId") Long warehouseId,
+                      @Param("locationId") Long locationId,
+                      @Param("goodsId") Long goodsId,
+                      @Param("batchNo") String batchNo,
+                      @Param("qty") Integer qty);
+
+    /** 读取本事务刚更新的库存行，供流水记录变动前后数量。 */
+    Inventory selectByKeyForUpdate(@Param("warehouseId") Long warehouseId,
+                                   @Param("locationId") Long locationId,
+                                   @Param("goodsId") Long goodsId,
+                                   @Param("batchNo") String batchNo);
+
+    List<Inventory> selectInventoryListByGoodsId(@Param("goodsId") Long goodsId);
+
+    List<InventorySumVo> selectInventorySumByGoodsIds(@Param("goodsIds") Collection<Long> goodsIds);
+}

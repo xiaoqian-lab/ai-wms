@@ -38,7 +38,10 @@ export function updateGoods(data) {
 // 单条与批量删除共用，后端@PathVariable Long[] id接收逗号分隔ID。
 export function deleteGoods(ids) {
     const values = Array.isArray(ids) ? ids : [ids]
-    return request({ url: '/wms/goods/' + values.join(','), method: 'delete' })
+    return request({
+        url: '/wms/goods/' + values.join(','),
+        method: 'delete',
+    })
 }
 
 // 导出商品 Excel 表，返回文件 Blob

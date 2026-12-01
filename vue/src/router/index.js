@@ -8,6 +8,8 @@ export default createRouter({ history: createWebHistory(), routes: [
  { path: '/goods', component: () => import('@/views/wms/goods/index.vue') },
  { path: '/goods-categories', component: () => import('@/views/wms/goodsCategory/index.vue') },
  { path: '/suppliers', component: () => import('@/views/wms/supplier/index.vue') },
+ { path: '/inbound', redirect: '/stock-in' },
+ { path: '/stock-in', component: () => import('@/views/wms/stockIn/index.vue') },
  { path: '/base-data', redirect: '/suppliers' },
  { path: '/index', component: () => import('@/views/system/index.vue') },
  { path: '/users', component: () => import('@/views/system/user/index.vue') },

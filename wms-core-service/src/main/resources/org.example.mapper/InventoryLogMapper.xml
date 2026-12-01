@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.InventoryLogMapper">
+
+    <resultMap id="InventoryLogResult" type="org.example.entity.InventoryLog">
+        <id property="logId" column="log_id"/>
+        <result property="bizType" column="biz_type"/>
+        <result property="bizNo" column="biz_no"/>
+        <result property="warehouseId" column="warehouse_id"/>
+        <result property="locationId" column="location_id"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="beforeQty" column="before_qty"/>
+        <result property="changeQty" column="change_qty"/>
+        <result property="afterQty" column="after_qty"/>
+        <result property="createTime" column="create_time"/>
+        <!--联表导出的展示字段-->
+        <result property="warehouseName" column="warehouse_name"/>
+        <result property="locationCode" column="location_code"/>
+    </resultMap>
+
+    <select id="selectLogListByGoodsId" resultMap="InventoryLogResult">
+        select g.log_id, g.biz_type, g.biz_no, g.warehouse_id, g.location_id, g.goods_id,
+                g.batch_no, g.before_qty, g.change_qty, g.after_qty, g.create_time,
+                w.warehouse_name, l.location_code
+        from inventory_log g
+            left join warehouse w on g.warehouse_id = w.warehouse_id
+            left join location l on g.location_id = l.location_id
+        where g.goods_id = #{goodsId}
+        order by g.log_id desc
+    </select>
+
+</mapper>

@@ -13,6 +13,7 @@ import org.example.exception.GoodsException;
 import org.example.mapper.GoodsMapper;
 import org.example.mapper.GoodsCategoryMapper;
 import org.example.service.GoodsService;
+import org.example.service.InventoryService;
 import org.example.vo.GoodsExportVo;
 import org.example.vo.GoodsImportResultVo;
 import org.example.vo.PageVo;
@@ -30,11 +31,23 @@ import java.util.stream.Collectors;
 public class GoodsServiceImpl implements GoodsService {
     private final GoodsMapper goodsMapper;
     private final GoodsCategoryMapper goodsCategoryMapper;
+    private final InventoryService inventoryService;
 
     @Override
     public PageVo<Goods> listGoods(Goods filter, int pageNum, int pageSize) {
         if (pageNum < 1 || pageSize < 1 || pageSize > 100) throw invalid("分页参数无效，pageSize必须为1到100");
         Page<Goods> page = goodsMapper.selectPage(new Page<>(pageNum, pageSize), goodsQuery(filter));
+        var records = page.getRecords();
+        if (!records.isEmpty()) {
+            var ids = records.stream().map(Goods::getGoodsId).toList();
+            var sums = inventoryService.selectInventorySumByGoodsIds(ids).stream()
+                    .collect(Collectors.toMap(sum -> sum.getGoodsId(), Function.identity()));
+            records.forEach(goods -> {
+                var sum = sums.get(goods.getGoodsId());
+                goods.setTotalQty(sum == null ? 0 : Math.toIntExact(sum.getTotalQty()));
+                goods.setAvailableQty(sum == null ? 0 : Math.toIntExact(sum.getAvailableQty()));
+            });
+        }
         return new PageVo<>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(), page.getRecords());
     }
 

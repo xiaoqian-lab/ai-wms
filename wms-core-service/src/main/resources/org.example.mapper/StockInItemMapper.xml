@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.StockInItemMapper">
+
+    <resultMap id="StockInItemResult" type="org.example.entity.StockInItem">
+        <id property="itemId" column="item_id"/>
+        <result property="stockInId" column="stock_in_id"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="qty" column="qty"/>
+        <result property="price" column="price"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="productionDate" column="production_date"/>
+        <result property="expireDate" column="expire_date"/>
+        <result property="locationId" column="location_id"/>
+        <!-- 联表查询填充的商品和库位展示字段 -->
+        <result property="goodsCode" column="goods_code"/>
+        <result property="goodsName" column="goods_name"/>
+        <result property="spec" column="spec"/>
+        <result property="unit" column="unit"/>
+        <result property="locationCode" column="location_code"/>
+    </resultMap>
+
+    <!-- 查询某张入库单的全部明细（商品编码/名称/规格/单位与库位编码） -->
+    <select id="selectItemByStockInId" resultMap="StockInItemResult">
+        select sit.item_id, sit.stock_in_id, sit.goods_id, sit.qty, sit.price,
+               sit.batch_no, sit.production_date, sit.expire_date, sit.location_id,
+               g.goods_code, g.goods_name, g.spec, g.unit, l.location_code
+        from stock_in_item sit
+            left join goods g on sit.goods_id = g.goods_id
+            left join location l on sit.location_id = l.location_id
+        where sit.stock_in_id = #{stockInId}
+        order by sit.item_id asc
+    </select>
+
+    <!-- 删除某张入库单的全部明细（修改入库单时先删后插） -->
+    <delete id="deleteByStockInIdInt">
+        delete from stock_in_item where stock_in_id = #{stockInId}
+    </delete>
+
+
+</mapper>
