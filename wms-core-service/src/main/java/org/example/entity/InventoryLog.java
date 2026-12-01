@@ -43,4 +43,32 @@ public class InventoryLog {
     // 库位编码，联表查询展示字段，不属于 inventory_log 表。
     @TableField(exist = false)
     private String locationCode;
+
+    // 商品编码
+    @TableField(exist = false)
+    private String goodsCode;
+
+    // 商品名称
+    @TableField(exist = false)
+    private String goodsName;
+
+    // 规格型号
+    @TableField(exist = false)
+    private String spec;
+
+    // 基本单位
+    @TableField(exist = false)
+    private String unit;
+
+    // 商品关键词
+    @TableField(exist = false)
+    private String goodsKeyword;
+
+    // 操作时间范围-起
+    @TableField(exist = false)
+    private String beginTime;
+
+    // 操作时间范围-止
+    @TableField(exist = false)
+    private String endTime;
 }

@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.example.entity.base.BaseTableData;
@@ -37,6 +38,22 @@ public class Inventory extends BaseTableData {
     @TableField(exist = false)
     private String locationCode;
 
+    // 商品编码
+    @TableField(exist = false)
+    private String goodsCode;
+
+    // 商品名称
+    @TableField(exist = false)
+    private String goodsName;
+
+    // 规格型号
+    @TableField(exist = false)
+    private String spec;
+
+    // 基本单位
+    @TableField(exist = false)
+    private String unit;
+
     // 当前商品在全部库位的在库数量汇总，查询时填充。
     @TableField(exist = false)
     private Integer totalQty;
@@ -44,4 +61,13 @@ public class Inventory extends BaseTableData {
     // 当前库存记录的可用数量，即 qty - frozenQty，查询时计算。
     @TableField(exist = false)
     private Integer availableQty;
+
+    // 商品关键词
+    @TableField(exist = false)
+    private String goodsKeyword;
+
+    // 查询条件：为 true 时包含数量为零的库存记录，默认只显示非零库存。
+    @JsonIgnore
+    @TableField(exist = false)
+    private Boolean showZeroStock;
 }

@@ -58,10 +58,26 @@ public class InventoryServiceImpl implements InventoryService {
     @Override
     public Page<InventoryLog> selectLogListByGoodsId(Page<InventoryLog> page, Long goodsId) {
         validateGoodsId(goodsId);
+        validatePage(page);
+        return inventoryLogMapper.selectLogListByGoodsId(page, goodsId);
+    }
+
+    @Override
+    public Page<Inventory> selectInventoryList(Page<Inventory> page, Inventory inventory) {
+        validatePage(page);
+        return inventoryMapper.selectInventoryList(page, inventory);
+    }
+
+    @Override
+    public Page<InventoryLog> selectLogList(Page<InventoryLog> page, InventoryLog inventoryLog) {
+        validatePage(page);
+        return inventoryLogMapper.selectLogList(page, inventoryLog);
+    }
+
+    private void validatePage(Page<?> page) {
         if (page == null || page.getCurrent() < 1 || page.getSize() < 1 || page.getSize() > 100) {
             throw new BusinessException(BaseCode.INVALID_ARGUMENT, "分页参数无效，pageSize必须为1到100");
         }
-        return inventoryLogMapper.selectLogListByGoodsId(page, goodsId);
     }
 
     private void validateGoodsId(Long goodsId) {

@@ -14,4 +14,12 @@ public interface InventoryLogMapper extends BaseMapper<InventoryLog> {
      * @return 分页结果
      */
     Page<InventoryLog> selectLogListByGoodsId(@Param("page") Page<InventoryLog> page, @Param("goodsId") Long goodsId);
+
+    /**
+     * 多条件分页查询库存流水
+     * @param page 分页对象
+     * @param inventoryLog 查询条件
+     * @return 查询结果
+     */
+    Page<InventoryLog> selectLogList(@Param("page") Page<InventoryLog> page,@Param("inventoryLog") InventoryLog inventoryLog);
 }

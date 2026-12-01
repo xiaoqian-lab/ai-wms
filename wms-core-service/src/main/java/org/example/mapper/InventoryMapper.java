@@ -1,6 +1,7 @@
 package org.example.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.example.entity.Inventory;
 import org.example.vo.InventorySumVo;
 import org.apache.ibatis.annotations.Param;
@@ -32,4 +33,13 @@ public interface InventoryMapper extends BaseMapper<Inventory> {
     List<Inventory> selectInventoryListByGoodsId(@Param("goodsId") Long goodsId);
 
     List<InventorySumVo> selectInventorySumByGoodsIds(@Param("goodsIds") Collection<Long> goodsIds);
+
+    /**
+     * 多条件分页查询库存列表
+     * @param page 分页对象
+     * @param inventory 查询条件
+     * @return 分页结果
+     */
+    Page<Inventory> selectInventoryList(@Param("page") Page<Inventory> page, @Param("inventory") Inventory inventory);
+
 }

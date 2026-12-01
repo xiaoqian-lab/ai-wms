@@ -18,8 +18,13 @@
         <!--联表导出的展示字段-->
         <result property="warehouseName" column="warehouse_name"/>
         <result property="locationCode" column="location_code"/>
+        <result property="goodsCode" column="goods_code"/>
+        <result property="goodsName" column="goods_name"/>
+        <result property="spec" column="spec"/>
+        <result property="unit" column="unit"/>
     </resultMap>
 
+    <!-- 多条件分页查询库存流水列表 -->
     <select id="selectLogListByGoodsId" resultMap="InventoryLogResult">
         select g.log_id, g.biz_type, g.biz_no, g.warehouse_id, g.location_id, g.goods_id,
                 g.batch_no, g.before_qty, g.change_qty, g.after_qty, g.create_time,
@@ -29,6 +34,50 @@
             left join location l on g.location_id = l.location_id
         where g.goods_id = #{goodsId}
         order by g.log_id desc
+    </select>
+
+    <select id="selectLogList" resultMap="InventoryLogResult">
+        select inv_log.log_id, inv_log.biz_type, inv_log.biz_no, inv_log.warehouse_id, inv_log.location_id, inv_log.goods_id,
+               inv_log.batch_no, inv_log.before_qty, inv_log.change_qty, inv_log.after_qty, inv_log.create_time,
+               w.warehouse_name, l.location_code,
+               g.goods_code, g.goods_name, g.spec, g.unit
+        from inventory_log inv_log
+            left join goods g on inv_log.goods_id = g.goods_id
+            left join warehouse w on inv_log.warehouse_id = w.warehouse_id
+            left join location l on inv_log.location_id = l.location_id
+        <where>
+            <if test="inventoryLog != null">
+                <if test="inventoryLog.bizType != null">
+                    and inv_log.biz_type = #{inventoryLog.bizType}
+                </if>
+                <if test="inventoryLog.bizNo != null and inventoryLog.bizNo != ''">
+                    and inv_log.biz_no like concat('%', #{inventoryLog.bizNo}, '%')
+                </if>
+                <if test="inventoryLog.warehouseId != null">
+                    and inv_log.warehouse_id = #{inventoryLog.warehouseId}
+                </if>
+                <if test="inventoryLog.goodsId != null">
+                    and inv_log.goods_id = #{inventoryLog.goodsId}
+                </if>
+                <if test="inventoryLog.locationId != null">
+                    and inv_log.location_id = #{inventoryLog.locationId}
+                </if>
+                <if test="inventoryLog.batchNo != null and inventoryLog.batchNo != ''">
+                    and inv_log.batch_no like concat('%', #{inventoryLog.batchNo}, '%')
+                </if>
+                <if test="inventoryLog.goodsKeyword != null and inventoryLog.goodsKeyword != ''">
+                    and (g.goods_code like concat('%', #{inventoryLog.goodsKeyword}, '%')
+                         or g.goods_name like concat('%', #{inventoryLog.goodsKeyword}, '%'))
+                </if>
+                <if test="inventoryLog.beginTime != null and inventoryLog.beginTime != ''">
+                    and inv_log.create_time &gt;= #{inventoryLog.beginTime}
+                </if>
+                <if test="inventoryLog.endTime != null and inventoryLog.endTime != ''">
+                    and inv_log.create_time &lt;= #{inventoryLog.endTime}
+                </if>
+            </if>
+        </where>
+        order by inv_log.log_id desc
     </select>
 
 </mapper>

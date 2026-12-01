@@ -22,6 +22,26 @@ import java.util.List;
 public class InventoryController {
     private final InventoryService inventoryService;
 
+    @Operation(summary = "多条件分页查询实时库存")
+    @GetMapping
+    public ApiResponse<PageVo<Inventory>> list(Inventory filter,
+                                                @RequestParam(defaultValue = "1") long pageNum,
+                                                @RequestParam(defaultValue = "10") long pageSize) {
+        Page<Inventory> page = inventoryService.selectInventoryList(new Page<>(pageNum, pageSize), filter);
+        return ApiResponse.ok(BaseCode.SUCCESS,
+                new PageVo<>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(), page.getRecords()));
+    }
+
+    @Operation(summary = "多条件分页查询库存流水")
+    @GetMapping("/logs")
+    public ApiResponse<PageVo<InventoryLog>> listLogs(InventoryLog filter,
+                                                       @RequestParam(defaultValue = "1") long pageNum,
+                                                       @RequestParam(defaultValue = "10") long pageSize) {
+        Page<InventoryLog> page = inventoryService.selectLogList(new Page<>(pageNum, pageSize), filter);
+        return ApiResponse.ok(BaseCode.SUCCESS,
+                new PageVo<>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(), page.getRecords()));
+    }
+
     @Operation(summary = "查询商品的库存分布")
     @GetMapping("/goods/{goodsId}")
     public ApiResponse<List<Inventory>> byGoods(@PathVariable Long goodsId) {

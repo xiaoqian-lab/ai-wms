@@ -51,4 +51,60 @@
         WHERE v.goods_id = #{goodsId}
         ORDER BY v.inventory_id ASC
     </select>
+
+    <resultMap id="InventoryResult" type="org.example.entity.Inventory">
+        <id property="inventoryId" column="inventory_id"/>
+        <result property="warehouseId" column="warehouse_id"/>
+        <result property="locationId" column="location_id"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="qty" column="qty"/>
+        <result property="frozenQty" column="frozen_qty"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="availableQty" column="available_qty"/>
+        <result property="warehouseName" column="warehouse_name"/>
+        <result property="locationCode" column="location_code"/>
+        <result property="goodsCode" column="goods_code"/>
+        <result property="goodsName" column="goods_name"/>
+        <result property="spec" column="spec"/>
+        <result property="unit" column="unit"/>
+    </resultMap>
+
+    <!-- 多条件分页查询库存列表 -->
+    <select id="selectInventoryList" resultMap="InventoryResult">
+        SELECT v.inventory_id, v.warehouse_id, v.location_id, v.goods_id,
+               v.batch_no, v.qty, v.frozen_qty, v.qty - v.frozen_qty AS available_qty,
+               v.create_time, v.update_time,
+               w.warehouse_name, l.location_code,
+               g.goods_code, g.goods_name, g.spec, g.unit
+        FROM inventory v
+        LEFT JOIN warehouse w ON v.warehouse_id = w.warehouse_id
+        LEFT JOIN location l ON v.location_id = l.location_id
+        LEFT JOIN goods g ON v.goods_id = g.goods_id
+        <where>
+            <if test="inventory != null">
+                <if test="inventory.warehouseId != null">
+                    AND v.warehouse_id = #{inventory.warehouseId}
+                </if>
+                <if test="inventory.locationId != null">
+                    AND v.location_id = #{inventory.locationId}
+                </if>
+                <if test="inventory.goodsId != null">
+                    AND v.goods_id = #{inventory.goodsId}
+                </if>
+                <if test="inventory.batchNo != null and inventory.batchNo != ''">
+                    AND v.batch_no LIKE CONCAT('%', #{inventory.batchNo}, '%')
+                </if>
+                <if test="inventory.goodsKeyword != null and inventory.goodsKeyword != ''">
+                    AND (g.goods_code LIKE CONCAT('%', #{inventory.goodsKeyword}, '%')
+                         OR g.goods_name LIKE CONCAT('%', #{inventory.goodsKeyword}, '%'))
+                </if>
+                <if test="inventory.showZeroStock == null or inventory.showZeroStock == false">
+                    AND v.qty &gt; 0
+                </if>
+            </if>
+        </where>
+        ORDER BY v.inventory_id DESC
+    </select>
 </mapper>
