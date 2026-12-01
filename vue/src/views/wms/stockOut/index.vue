@@ -44,7 +44,7 @@
       </main>
     </div>
 
-    <el-dialog v-model="detailVisible" :title="`出库单明细 ${detail.stockOutNo || ''}`" width="min(1280px, 96vw)">
+    <wms-dialog v-model="detailVisible" :title="`出库单明细 ${detail.stockOutNo || ''}`" width="min(1280px, 96vw)">
       <el-alert v-if="detailError" :title="detailError" type="error" :closable="false"><el-button text @click="loadDetail">重试</el-button></el-alert>
       <div v-loading="detailLoading">
         <el-descriptions :column="3" border class="detail-summary">
@@ -72,9 +72,9 @@
         </el-table>
       </div>
       <template #footer><el-button @click="detailVisible=false">关闭</el-button></template>
-    </el-dialog>
+    </wms-dialog>
 
-    <el-dialog v-model="editing" class="stock-in-editor" :title="form.stockOutId ? `修改出库单 ${form.stockOutNo}` : '新增出库单'" width="min(1180px, 96vw)"
+    <wms-dialog v-model="editing" class="stock-in-editor" :title="form.stockOutId ? `修改出库单 ${form.stockOutNo}` : '新增出库单'" width="min(1180px, 96vw)"
                :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving">
       <el-form :model="form" label-width="90px" class="edit-form" @submit.prevent="saveDraft">
         <el-form-item label="出库类型" required><el-select v-model="form.outType" style="width:100%" placeholder="请选择" @change="onTypeChange"><el-option v-for="(label, value) in outTypes" :key="value" :label="label" :value="Number(value)" /></el-select></el-form-item>
@@ -98,7 +98,7 @@
       </el-table>
       <div class="editor-bottom"><el-button class="add-detail" type="primary" plain @click="addItem">＋ 添加明细</el-button><span>数量合计：<strong>{{ draftTotalQty }}</strong></span></div>
       <template #footer><el-button type="primary" :loading="saving" @click="saveDraft">保存草稿</el-button><el-button :disabled="saving" @click="editing=false">取消</el-button></template>
-    </el-dialog>
+    </wms-dialog>
   </div>
 </template>
 

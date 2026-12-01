@@ -83,7 +83,7 @@
         <el-empty v-else description="当前账号没有此管理权限"/>
       </main>
     </section>
-    <el-dialog v-model="editing" :title="(form.id ? '编辑' : '新增') + labels[kind]" width="min(680px, 94vw)"
+    <wms-dialog v-model="editing" :title="(form.id ? '编辑' : '新增') + labels[kind]" width="min(680px, 94vw)"
                :close-on-click-modal="false">
       <el-form label-position="top" @submit.prevent="save">
         <template v-if="kind === 'users'">
@@ -144,7 +144,7 @@
         <el-button @click="editing=false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
-    </el-dialog>
+    </wms-dialog>
   </div>
 </template>
 <script setup>

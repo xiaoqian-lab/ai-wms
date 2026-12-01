@@ -82,7 +82,7 @@
         </section>
       </main>
     </div>
-    <el-dialog v-model="importVisible" title="导入供应商" width="min(680px, 94vw)"
+    <wms-dialog v-model="importVisible" title="导入供应商" width="min(680px, 94vw)"
                :close-on-click-modal="false" :close-on-press-escape="!importing" :show-close="!importing">
       <div class="import-guide">
         <p>先下载模板，在“供应商”页填写数据，删除示例行后上传。</p>
@@ -106,8 +106,8 @@
         <el-button :disabled="importing" @click="importVisible=false">关闭</el-button>
         <el-button type="primary" :loading="importing" :disabled="!importFile || importing" @click="submitImport">开始导入</el-button>
       </template>
-    </el-dialog>
-    <el-dialog v-model="editing" :title="form.supplierId?'修改供应商':'新增供应商'" width="min(600px, 94vw)"
+    </wms-dialog>
+    <wms-dialog v-model="editing" :title="form.supplierId?'修改供应商':'新增供应商'" width="min(600px, 94vw)"
                :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" @submit.prevent="save">
         <el-form-item label="供应商编码" prop="supplierCode">
@@ -139,7 +139,7 @@
         <el-button :disabled="saving" @click="editing=false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
-    </el-dialog>
+    </wms-dialog>
   </div>
 </template>
 <script setup>

@@ -16,7 +16,7 @@
     <el-table-column label="操作" width="160" align="center" fixed="right"><template #default="{row}"><el-button link type="primary" @click="openEditor(row)">修改</el-button><el-button link type="danger" :disabled="saving" @click="remove(row)">删除</el-button></template></el-table-column>
    </el-table>
   </section>
-  <el-dialog v-model="editing" :title="form.menuId?'修改菜单':'新增菜单'" width="min(760px,94vw)" :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving">
+  <wms-dialog v-model="editing" :title="form.menuId?'修改菜单':'新增菜单'" width="min(760px,94vw)" :close-on-click-modal="false" :show-close="!saving" :close-on-press-escape="!saving">
    <el-form ref="editor" :model="form" :rules="rules" label-width="90px" class="menu-editor" @submit.prevent="save">
     <el-form-item label="上级菜单" prop="parentId"><el-tree-select v-model="form.parentId" :data="parentTree" node-key="menuId" :props="{label:'menuName',value:'menuId',children:'children'}" check-strictly default-expand-all style="width:100%" :disabled="protectedMenu" /></el-form-item>
     <el-form-item label="菜单类型" prop="menuType"><el-radio-group v-model="form.menuType" :disabled="protectedMenu || hasChildren" @change="form.component=''"><el-radio value="D">目录</el-radio><el-radio value="M">菜单</el-radio></el-radio-group></el-form-item>
@@ -29,7 +29,7 @@
     <el-form-item label="状态"><el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用" inactive-text="停用" :disabled="protectedMenu" /></el-form-item>
    </el-form>
    <template #footer><el-button type="primary" :loading="saving" @click="save">保存</el-button><el-button :disabled="saving" @click="editing=false">取消</el-button></template>
-  </el-dialog>
+  </wms-dialog>
  </div>
 </template>
 <script setup>
@@ -58,5 +58,5 @@ async function remove(row){if(saving.value)return;try{await ElMessageBox.confirm
 onMounted(load)
 </script>
 <style scoped>
-.menu-management{--el-color-primary:#409eff;color:#475569}.el-breadcrumb{font-size:15px;margin-bottom:22px}.menu-panel{padding:24px;background:white;border:1px solid #e5eaf1;border-radius:10px}.add-menu{margin-bottom:20px;min-width:100px;height:44px}.el-alert{margin-bottom:16px}.row-icon{font-size:24px}.menu-editor{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin-top:12px}.icon-picker{width:100%;justify-content:flex-start;gap:10px;overflow:hidden}.icon-picker span{overflow:hidden;text-overflow:ellipsis}.icon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}.icon-grid .el-button{padding:8px;margin:0;font-size:22px}.menu-management :deep(.el-table){font-size:16px;--el-table-header-bg-color:#f7f9fa;--el-table-header-text-color:#64748b}.menu-management :deep(.el-table__cell){height:62px}.menu-management :deep(.el-button),.menu-management :deep(.el-form-item__label){font-size:16px}@media(max-width:700px){.menu-editor{grid-template-columns:1fr}.menu-panel{padding:16px}}
+.menu-management{--el-color-primary:#409eff;color:#475569}.el-breadcrumb{font-size:15px;margin-bottom:22px}.menu-panel{padding:24px;background:white;border:1px solid #e5eaf1;border-radius:10px}.add-menu{margin-bottom:20px;min-width:100px;height:44px}.el-alert{margin-bottom:16px}.row-icon{font-size:24px}.menu-editor{display:grid;grid-template-columns:1fr 1fr;gap:0 22px;margin-top:12px}.icon-picker{width:100%;justify-content:flex-start;gap:10px;overflow:hidden}.icon-picker span{overflow:hidden;text-overflow:ellipsis}.icon-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}.icon-grid .el-button{padding:8px;margin:0;font-size:22px}.menu-management :deep(.el-table){font-size:18px;--el-table-header-bg-color:#f7f9fa;--el-table-header-text-color:#64748b}.menu-management :deep(.el-table__cell){height:62px}.menu-management :deep(.el-button),.menu-management :deep(.el-form-item__label){font-size:16px}@media(max-width:700px){.menu-editor{grid-template-columns:1fr}.menu-panel{padding:16px}}
 </style>

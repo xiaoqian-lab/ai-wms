@@ -49,7 +49,7 @@
       </main>
     </div>
 
-    <el-dialog v-model="detailVisible" :title="`移库单详情 ${detail.moveNo || ''}`" width="min(900px, 96vw)">
+    <wms-dialog v-model="detailVisible" :title="`移库单详情 ${detail.moveNo || ''}`" width="min(900px, 96vw)">
       <el-alert v-if="detailError" :title="detailError" type="error" :closable="false"><el-button text @click="loadDetail">重试</el-button></el-alert>
       <el-descriptions v-loading="detailLoading" :column="2" border>
         <el-descriptions-item label="移库单号">{{ detail.moveNo || '—' }}</el-descriptions-item>
@@ -65,9 +65,9 @@
         <el-descriptions-item label="备注" :span="2">{{ detail.remark || '—' }}</el-descriptions-item>
       </el-descriptions>
       <template #footer><el-button @click="detailVisible=false">关闭</el-button></template>
-    </el-dialog>
+    </wms-dialog>
 
-    <el-dialog v-model="editing" class="stock-move-dialog" :title="form.moveId ? `修改移库单 ${form.moveNo}` : '新增移库单'" width="min(520px, 96vw)" :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving">
+    <wms-dialog v-model="editing" class="stock-move-dialog" :title="form.moveId ? `修改移库单 ${form.moveNo}` : '新增移库单'" width="min(520px, 96vw)" :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving">
       <el-form :model="form" label-width="94px" class="move-editor" @submit.prevent="saveMove">
         <el-form-item label="仓库" required><el-select v-model="form.warehouseId" filterable placeholder="请选择仓库" @change="onWarehouseChange"><el-option v-for="item in warehouses" :key="item.warehouseId" :label="item.warehouseName" :value="item.warehouseId" /></el-select></el-form-item>
         <el-form-item label="商品" required><el-select v-model="form.goodsId" filterable remote :remote-method="loadGoods" :loading="goodsLoading" :disabled="!form.warehouseId" placeholder="先选仓库" @change="onGoodsChange"><el-option v-for="item in goodsOptions" :key="item.goodsId" :label="`${item.goodsCode} · ${item.goodsName}`" :value="item.goodsId" /></el-select></el-form-item>
@@ -77,7 +77,7 @@
         <el-form-item label="备注"><el-input v-model="form.remark" maxlength="500" placeholder="请输入备注" /></el-form-item>
       </el-form>
       <template #footer><el-button type="primary" :loading="saving" @click="saveMove">保存</el-button><el-button :disabled="saving" @click="editing=false">取消</el-button></template>
-    </el-dialog>
+    </wms-dialog>
   </div>
 </template>
 
