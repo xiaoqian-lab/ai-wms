@@ -251,7 +251,9 @@ VALUES (1, 1, 'A-01-01', 1, '2026-10-30 09:15:00', '左一通道-底层'),
        (10, 6, 'B-01-02', 1, '2026-10-30 09:24:00', '高新仓标准货架-二层'),
        (11, 7, 'R-01-01', 1, '2026-10-30 09:25:00', '退货良品重新上架暂存');
 
--- 入库单、出库单、实时库存、库存流水、库存调整单与移库单
+-- 入库单、出库单、实时库存、库存流水、库存调整单、移库单与盘点单
+DROP TABLE IF EXISTS `stock_check_item`;
+DROP TABLE IF EXISTS `stock_check`;
 DROP TABLE IF EXISTS `stock_move`;
 DROP TABLE IF EXISTS `stock_adjust`;
 DROP TABLE IF EXISTS `inventory_log`;
@@ -335,7 +337,7 @@ CREATE TABLE `stock_out` (
     INDEX `idx_stock_out_status` (`status` ASC) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '出库单' ROW_FORMAT = DYNAMIC;
 
--- 出库单示例覆盖草稿、待审核、已审核及已取消；执行出库后由服务写入实时库存和流水。
+-- 出库单
 INSERT INTO `stock_out` (`stock_out_id`, `stock_out_no`, `out_type`, `biz_id`, `warehouse_id`, `total_qty`, `status`, `create_by`, `create_time`, `remark`)
 VALUES (1, 'CK202610300001', 1, 1, 1, 5, 0, 'admin', '2026-10-30 15:00:00', '销售出库草稿'),
        (2, 'CK202610300002', 2, 1, 1, 3, 1, 'admin', '2026-10-30 15:10:00', '采购退货待审核'),
@@ -426,7 +428,7 @@ CREATE TABLE `stock_adjust` (
     INDEX `idx_adjust_goods` (`goods_id` ASC) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '库存调整单' ROW_FORMAT = DYNAMIC;
 
--- 示例调整单尚未执行，因此不改变上面的实时库存和库存流水示例。
+-- 示例
 INSERT INTO `stock_adjust` (`adjust_id`, `adjust_no`, `adjust_type`, `warehouse_id`, `location_id`, `goods_id`, `batch_no`, `qty`, `reason`, `status`, `create_by`, `create_time`, `remark`)
 VALUES (1, 'TZ202610300001', 1, 1, 1, 1, 'B20261030A', -2, '抽检发现包装破损', 0, 'admin', '2026-10-30 15:00:00', '草稿：待核实'),
        (2, 'TZ202610300002', 2, 1, 2, 2, 'B20261030B', 5, '实物盘点数量多于系统记录', 1, 'admin', '2026-10-30 15:10:00', '待审核'),
@@ -435,7 +437,7 @@ VALUES (1, 'TZ202610300001', 1, 1, 1, 1, 'B20261030A', -2, '抽检发现包装�
        (5, 'TZ202610300005', 5, 1, 1, 1, 'B20261030A', -1, '盘点差异复核后取消', 4, 'admin', '2026-10-30 15:40:00', '已取消：未影响库存'),
        (6, 'TZ202610300006', 6, 1, 2, 2, 'B20261030B', -1, '其他原因调整示例', 1, 'admin', '2026-10-30 15:50:00', '待审核');
 
--- 移库单；同一仓库内从源库位移至目标库位。
+-- 移库单
 CREATE TABLE `stock_move` (
     `move_id` bigint NOT NULL AUTO_INCREMENT COMMENT '移库单ID',
     `move_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '移库单号',
@@ -455,8 +457,59 @@ CREATE TABLE `stock_move` (
     INDEX `idx_move_warehouse` (`warehouse_id` ASC) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '移库单' ROW_FORMAT = DYNAMIC;
 
--- 示例均未执行移库，不改变上面的实时库存与流水；单号 YK+日期+4位流水为本项目示例格式。
+-- 示例
 INSERT INTO `stock_move` (`move_id`, `move_no`, `warehouse_id`, `goods_id`, `batch_no`, `from_location_id`, `to_location_id`, `qty`, `status`, `create_by`, `create_time`, `remark`)
 VALUES (1, 'YK202610300001', 1, 1, 'B20261030A', 1, 3, 4, 0, 'admin', '2026-10-30 16:00:00', '中央仓货架内移库，待执行'),
        (2, 'YK202610300002', 1, 2, 'B20261030B', 2, 4, 3, 0, 'admin', '2026-10-30 16:10:00', '中央仓库区间移库，待执行'),
        (3, 'YK202610300003', 2, 3, 'B20261030J', 9, 10, 2, 2, 'admin', '2026-10-30 16:20:00', '高新分仓移库计划已取消');
+
+-- 盘点单
+CREATE TABLE `stock_check` (
+    `check_id` bigint NOT NULL AUTO_INCREMENT COMMENT '盘点单ID',
+    `check_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '盘点单号',
+    `scope` tinyint NOT NULL COMMENT '盘点范围(1全仓 2按库区 3按商品分类 4按指定商品)',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID(关联warehouse.warehouse_id)',
+    `area_id` bigint NULL DEFAULT NULL COMMENT '库区ID(scope=2时填写，关联area.area_id)',
+    `category_id` bigint NULL DEFAULT NULL COMMENT '商品分类ID(scope=3时填写，含子分类)',
+    `goods_ids` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '指定商品ID列表(scope=4时填写，逗号分隔)',
+    `total_items` int NOT NULL DEFAULT 0 COMMENT '盘点明细条数(快照生成后)',
+    `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0待盘点 1盘点中 2待审核 3已完成 4已取消)',
+    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '制单人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`check_id`) USING BTREE,
+    UNIQUE INDEX `uk_check_no` (`check_no` ASC) USING BTREE,
+    INDEX `idx_check_warehouse` (`warehouse_id` ASC) USING BTREE,
+    INDEX `idx_check_status` (`status` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '盘点单' ROW_FORMAT = DYNAMIC;
+
+
+INSERT INTO `stock_check` (`check_id`, `check_no`, `scope`, `warehouse_id`, `area_id`, `category_id`, `goods_ids`, `total_items`, `status`, `create_by`, `create_time`, `remark`)
+VALUES (1, 'PD202610300001', 1, 1, NULL, NULL, NULL, 2, 0, 'admin', '2026-10-30 17:00:00', '中央仓全仓盘点，待开始'),
+       (2, 'PD202610300002', 2, 1, 1, NULL, NULL, 2, 1, 'admin', '2026-10-30 17:10:00', '中央仓存储一区正在盘点'),
+       (3, 'PD202610300003', 3, 2, NULL, 13, NULL, 1, 2, 'admin', '2026-10-30 17:20:00', '高新分仓数码配件分类待审核'),
+       (4, 'PD202610300004', 4, 1, NULL, NULL, '2', 1, 3, 'admin', '2026-10-30 17:30:00', '指定商品盘点完成，数量一致'),
+       (5, 'PD202610300005', 4, 1, NULL, NULL, '1,2', 0, 4, 'admin', '2026-10-30 17:40:00', '指定商品盘点计划已取消');
+
+-- 盘点明细
+CREATE TABLE `stock_check_item` (
+    `item_id` bigint NOT NULL AUTO_INCREMENT COMMENT '明细ID',
+    `check_id` bigint NOT NULL COMMENT '盘点单ID(关联stock_check.check_id)',
+    `goods_id` bigint NOT NULL COMMENT '商品ID(关联goods.goods_id)',
+    `location_id` bigint NOT NULL COMMENT '库位ID(关联location.location_id)',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号(无批次填空字符串)',
+    `book_qty` int NOT NULL COMMENT '账面数量(创建时快照固化)',
+    `actual_qty` int NULL DEFAULT NULL COMMENT '实盘数量(未盘点时为NULL)',
+    `diff_qty` int NULL DEFAULT NULL COMMENT '差异数量(实盘-账面，提交时计算)',
+    PRIMARY KEY (`item_id`) USING BTREE,
+    INDEX `idx_item_check` (`check_id` ASC) USING BTREE,
+    INDEX `idx_item_goods` (`goods_id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '盘点单明细' ROW_FORMAT = DYNAMIC;
+
+INSERT INTO `stock_check_item` (`item_id`, `check_id`, `goods_id`, `location_id`, `batch_no`, `book_qty`, `actual_qty`, `diff_qty`)
+VALUES (1, 1, 1, 1, 'B20261030A', 20, NULL, NULL),
+       (2, 1, 2, 2, 'B20261030B', 15, NULL, NULL),
+       (3, 2, 1, 1, 'B20261030A', 20, 19, NULL),
+       (4, 2, 2, 2, 'B20261030B', 15, NULL, NULL),
+       (5, 3, 3, 9, 'B20261030J', 18, 20, 2),
+       (6, 4, 2, 2, 'B20261030B', 15, 15, 0);
