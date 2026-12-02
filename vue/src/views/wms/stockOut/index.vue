@@ -104,6 +104,7 @@
 
 <script setup>
 import {computed, onMounted, ref} from 'vue'
+import {useRoute} from 'vue-router'
 import {ElMessage, ElMessageBox} from 'element-plus'
 import WmsHeader from '@/components/WmsHeader.vue'
 import OutboundSidebar from '@/components/OutboundSidebar.vue'
@@ -292,7 +293,12 @@ async function removeDrafts(targets) {
   } catch (e) { if (e !== 'cancel' && e !== 'close') ElMessage.error(e?.message || '删除失败') }
   finally { actionBusy.value = false }
 }
-onMounted(() => { load(); loadWarehouses() })
+const route = useRoute()
+onMounted(() => {
+  if (route.query.status === '1') { filters.value.status = 1; search() }
+  else load()
+  loadWarehouses()
+})
 </script>
 
 <style scoped>
