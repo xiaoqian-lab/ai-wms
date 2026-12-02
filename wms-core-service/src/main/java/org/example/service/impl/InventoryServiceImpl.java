@@ -4,10 +4,12 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.example.entity.Inventory;
 import org.example.entity.InventoryLog;
+import org.example.entity.StockWarning;
 import org.example.enums.BaseCode;
 import org.example.exception.BusinessException;
 import org.example.mapper.InventoryLogMapper;
 import org.example.mapper.InventoryMapper;
+import org.example.mapper.StockWarningMapper;
 import org.example.service.InventoryService;
 import org.example.vo.InventorySumVo;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,7 @@ import java.util.List;
 public class InventoryServiceImpl implements InventoryService {
     private final InventoryMapper inventoryMapper;
     private final InventoryLogMapper inventoryLogMapper;
+    private final StockWarningMapper stockWarningMapper;
 
     /**
      * 查询商品在各仓库、库位及批次的库存分布明细。
@@ -72,6 +75,16 @@ public class InventoryServiceImpl implements InventoryService {
     public Page<InventoryLog> selectLogList(Page<InventoryLog> page, InventoryLog inventoryLog) {
         validatePage(page);
         return inventoryLogMapper.selectLogList(page, inventoryLog);
+    }
+
+    @Override
+    public Page<StockWarning> selectStockWarning(Page<StockWarning> page, StockWarning query) {
+        validatePage(page);
+        if (query != null && query.getWarningType() != null
+                && query.getWarningType() != 0 && query.getWarningType() != 1 && query.getWarningType() != 2) {
+            throw new BusinessException(BaseCode.INVALID_ARGUMENT, "预警类型无效");
+        }
+        return stockWarningMapper.selectStockWarning(page, query);
     }
 
     private void validatePage(Page<?> page) {

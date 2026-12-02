@@ -14,6 +14,7 @@ export const menuIcons = [
   { name: 'Inbound', label: '入库管理' },
   { name: 'Outbound', label: '出库管理' },
   { name: 'Inventory', label: '库存管理' },
+  { name: 'Warning', label: '库存预警' },
 ]
 
 const businessIcons = {
@@ -24,6 +25,7 @@ const businessIcons = {
   '/inventory-management': 'Inventory',
   '/inventory-stock': 'Inventory',
   '/inventory-logs': 'Inventory',
+  '/inventory-warnings': 'Warning',
 }
 const genericIcons = new Set(['Box', 'Folder', 'Document', 'List', 'Menu', ''])
 

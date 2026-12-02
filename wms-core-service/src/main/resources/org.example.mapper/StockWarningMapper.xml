@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.StockWarningMapper">
+
+    <resultMap id="StockWarningResult" type="org.example.entity.StockWarning">
+        <id property="goodsId" column="goods_id"/>
+        <result property="goodsCode" column="goods_code"/>
+        <result property="goodsName" column="goods_name"/>
+        <result property="categoryName" column="category_name"/>
+        <result property="spec" column="spec"/>
+        <result property="unit" column="unit"/>
+        <result property="minStock" column="min_stock"/>
+        <result property="maxStock" column="max_stock"/>
+        <result property="totalQty" column="total_qty"/>
+        <result property="warningType" column="warning_type"/>
+        <result property="diffQty" column="diff_qty"/>
+    </resultMap>
+
+    <select id="selectStockWarning" resultMap="StockWarningResult">
+        select g.goods_id, g.goods_code, g.goods_name, gc.category_name,
+               g.spec, g.unit, g.min_stock, g.max_stock,
+               ifnull(v.total_qty, 0) as total_qty,
+               case when
+                        g.min_stock is not null and ifnull(v.total_qty, 0) &lt; g.min_stock then 1
+                    when
+                        g.max_stock is not null and ifnull(v.total_qty, 0) &gt; g.max_stock then 2
+                    else 0
+                end as warning_type,
+               case
+                   when g.min_stock is not null and ifnull(v.total_qty, 0) &lt; g.min_stock
+                       then g.min_stock - ifnull(v.total_qty, 0)
+                   when g.max_stock is not null and ifnull(v.total_qty, 0) &gt; g.max_stock
+                       then ifnull(v.total_qty, 0) - g.max_stock
+                   else 0
+               end as diff_qty
+        from goods g
+            left join goods_category gc on g.category_id = gc.category_id
+            left join (select goods_id, sum(qty) as total_qty from inventory group by goods_id) v on v.goods_id = g.goods_id
+        <where>
+            g.status = 1
+            <!-- 仅返回低库存或超储商品；指定预警类型时只查对应类型。 -->
+            <choose>
+                <when test="query != null and query.warningType != null and query.warningType == 1">
+                    and g.min_stock is not null and ifnull(v.total_qty, 0) &lt; g.min_stock
+                </when>
+                <when test="query != null and query.warningType != null and query.warningType == 2">
+                    and g.max_stock is not null and ifnull(v.total_qty, 0) &gt; g.max_stock
+                </when>
+                <otherwise>
+                    and ((g.min_stock is not null and ifnull(v.total_qty, 0) &lt; g.min_stock)
+                      or (g.max_stock is not null and ifnull(v.total_qty, 0) &gt; g.max_stock))
+                </otherwise>
+            </choose>
+            <if test="query != null and query.goodsKeyword != null and query.goodsKeyword.trim() != ''">
+                and (g.goods_code like concat('%', trim(#{query.goodsKeyword}), '%')
+                  or g.goods_name like concat('%', trim(#{query.goodsKeyword}), '%'))
+            </if>
+        </where>
+        order by warning_type, g.goods_id
+    </select>
+
+</mapper>

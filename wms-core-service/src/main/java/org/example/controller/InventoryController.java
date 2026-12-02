@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.example.common.ApiResponse;
 import org.example.entity.Inventory;
 import org.example.entity.InventoryLog;
+import org.example.entity.StockWarning;
 import org.example.enums.BaseCode;
 import org.example.service.InventoryService;
 import org.example.vo.InventorySumVo;
@@ -38,6 +39,16 @@ public class InventoryController {
                                                        @RequestParam(defaultValue = "1") long pageNum,
                                                        @RequestParam(defaultValue = "10") long pageSize) {
         Page<InventoryLog> page = inventoryService.selectLogList(new Page<>(pageNum, pageSize), filter);
+        return ApiResponse.ok(BaseCode.SUCCESS,
+                new PageVo<>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(), page.getRecords()));
+    }
+
+    @Operation(summary = "按类型和商品关键词分页查询库存预警")
+    @GetMapping("/warnings")
+    public ApiResponse<PageVo<StockWarning>> listWarnings(StockWarning filter,
+                                                           @RequestParam(defaultValue = "1") long pageNum,
+                                                           @RequestParam(defaultValue = "10") long pageSize) {
+        Page<StockWarning> page = inventoryService.selectStockWarning(new Page<>(pageNum, pageSize), filter);
         return ApiResponse.ok(BaseCode.SUCCESS,
                 new PageVo<>(page.getCurrent(), page.getSize(), page.getTotal(), page.getPages(), page.getRecords()));
     }

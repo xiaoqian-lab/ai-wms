@@ -3,6 +3,7 @@ package org.example;
 import org.example.entity.Inventory;
 import org.example.mapper.InventoryLogMapper;
 import org.example.mapper.InventoryMapper;
+import org.example.mapper.StockWarningMapper;
 import org.example.service.impl.InventoryServiceImpl;
 import org.example.vo.InventorySumVo;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,7 @@ import static org.mockito.Mockito.*;
 
 class InventoryServiceTests {
     private final InventoryMapper inventories = mock(InventoryMapper.class);
-    private final InventoryServiceImpl service = new InventoryServiceImpl(inventories, mock(InventoryLogMapper.class));
+    private final InventoryServiceImpl service = new InventoryServiceImpl(inventories, mock(InventoryLogMapper.class), mock(StockWarningMapper.class));
 
     @Test
     void fillsNamesAndQuantitiesAcrossMultipleLocations() {

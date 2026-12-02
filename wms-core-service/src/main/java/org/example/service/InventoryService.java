@@ -3,6 +3,7 @@ package org.example.service;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.example.entity.Inventory;
 import org.example.entity.InventoryLog;
+import org.example.entity.StockWarning;
 import org.example.vo.InventorySumVo;
 
 import java.util.Collection;
@@ -46,4 +47,7 @@ public interface InventoryService {
      * @return 分页结果
      */
     Page<InventoryLog> selectLogList(Page<InventoryLog> page, InventoryLog inventoryLog);
+
+    /** 按预警类型和商品关键词分页查询启用商品的库存预警。 */
+    Page<StockWarning> selectStockWarning(Page<StockWarning> page, StockWarning query);
 }

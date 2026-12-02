@@ -2,6 +2,7 @@ package org.example;
 
 import org.apache.ibatis.session.SqlSessionFactory;
 import org.example.entity.StockIn;
+import org.example.entity.StockWarning;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -58,6 +59,25 @@ class WmsCoreServiceApplicationTests {
         assertTrue(listSql.contains("si.create_time >= ?"));
         assertTrue(listSql.contains("si.create_time < date_add(?, interval 1 day)"));
         assertTrue(listSql.contains("order by si.stock_in_id desc"));
+
+        var warningProperties = configuration.getResultMap("org.example.mapper.StockWarningMapper.StockWarningResult")
+                .getResultMappings().stream().map(mapping -> mapping.getProperty()).collect(Collectors.toSet());
+        assertEquals(Set.of("goodsId", "goodsCode", "goodsName", "categoryName", "spec", "unit",
+                "minStock", "maxStock", "totalQty", "warningType", "diffQty"), warningProperties);
+        var warning = new StockWarning();
+        warning.setWarningType(1);
+        warning.setGoodsKeyword(" 鼠标 ");
+        var warningStatement = configuration.getMappedStatement("org.example.mapper.StockWarningMapper.selectStockWarning");
+        var lowWarningSql = warningStatement.getBoundSql(java.util.Map.of("query", warning)).getSql().toLowerCase();
+        assertTrue(lowWarningSql.contains("g.min_stock is not null"));
+        assertTrue(lowWarningSql.contains("g.goods_code like"));
+        assertTrue(lowWarningSql.contains("order by warning_type, g.goods_id"));
+        warning.setWarningType(2);
+        var highWarningSql = warningStatement.getBoundSql(java.util.Map.of("query", warning)).getSql().toLowerCase();
+        assertTrue(highWarningSql.contains("g.max_stock is not null"));
+        warning.setWarningType(null);
+        var allWarningSql = warningStatement.getBoundSql(java.util.Map.of("query", warning)).getSql().toLowerCase();
+        assertTrue(allWarningSql.contains("or (g.max_stock is not null"));
     }
 
 }
