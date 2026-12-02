@@ -28,9 +28,9 @@ test('top navigation follows configured directories and highlights only the acti
 
 test('stock-in row actions follow the document status', () => {
     const keys = status => stockInRowActions(status).map(action => action.key)
-    assert.deepEqual(keys(0), ['detail', 'edit', 'submit', 'cancel', 'delete'])
-    assert.deepEqual(keys(1), ['detail', 'approve', 'reject', 'cancel'])
-    assert.deepEqual(keys(2), ['detail', 'execute'])
-    assert.deepEqual(keys(3), ['detail'])
-    assert.deepEqual(keys(4), ['detail'])
+    assert.deepEqual(keys(0), ['detail', 'print', 'edit', 'submit', 'cancel', 'delete'])
+    assert.deepEqual(keys(1), ['detail', 'print', 'approve', 'reject', 'cancel'])
+    assert.deepEqual(keys(2), ['detail', 'print', 'execute'])
+    assert.deepEqual(keys(3), ['detail', 'print'])
+    assert.deepEqual(keys(4), ['detail', 'print'])
 })

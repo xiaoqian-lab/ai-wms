@@ -52,6 +52,17 @@ class InventoryListControllerTests {
     }
 
     @Test
+    void inventoryListBindsAreaIdForWarehouseTree() throws Exception {
+        when(service.selectInventoryList(any(), any())).thenAnswer(call -> call.getArgument(0));
+        var mvc = MockMvcBuilders.standaloneSetup(new InventoryController(service)).build();
+
+        mvc.perform(get("/wms/inventory").param("areaId", "12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.records.length()").value(0));
+        verify(service).selectInventoryList(any(), argThat(filter -> Long.valueOf(12).equals(filter.getAreaId())));
+    }
+
+    @Test
     void warningListBindsFiltersAndReturnsEmptyPage() throws Exception {
         when(service.selectStockWarning(any(), any())).thenAnswer(call -> call.getArgument(0));
         var mvc = MockMvcBuilders.standaloneSetup(new InventoryController(service))

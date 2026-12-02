@@ -24,6 +24,10 @@ router.beforeEach(async to => {
  if (to.path === '/login') return token ? '/index' : true
  if (!token) return '/login'
  try { await loadMe() } catch { return getToken() ? true : '/login' }
- if (to.path !== '/index' && !(session.user.admin && ['/suppliers', '/customers'].includes(to.path)) && !session.user.menus.some(m => m.path === to.path)) return '/index'
+ if (!session.user.admin && !session.user.menus.some(m => m.path === to.path)) {
+  const firstPage = session.user.menus.find(m => m.menuType !== 'D' && m.path !== to.path)
+  if (to.path === '/index' && !firstPage) return true // 无授权页面时保留工作台作为空状态入口。
+  return firstPage?.path || '/index'
+ }
  return true
 })

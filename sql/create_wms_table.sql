@@ -251,11 +251,12 @@ VALUES (1, 1, 'A-01-01', 1, '2026-10-30 09:15:00', '左一通道-底层'),
        (10, 6, 'B-01-02', 1, '2026-10-30 09:24:00', '高新仓标准货架-二层'),
        (11, 7, 'R-01-01', 1, '2026-10-30 09:25:00', '退货良品重新上架暂存');
 
--- 入库单、出库单、实时库存、库存流水、库存调整单、移库单与盘点单
+-- 入库单、出库单、实时库存、库存冻结记录、库存流水、库存调整单、移库单与盘点单
 DROP TABLE IF EXISTS `stock_check_item`;
 DROP TABLE IF EXISTS `stock_check`;
 DROP TABLE IF EXISTS `stock_move`;
 DROP TABLE IF EXISTS `stock_adjust`;
+DROP TABLE IF EXISTS `stock_freeze`;
 DROP TABLE IF EXISTS `inventory_log`;
 DROP TABLE IF EXISTS `inventory`;
 DROP TABLE IF EXISTS `stock_out_item`;
@@ -386,6 +387,38 @@ INSERT INTO `inventory` (`inventory_id`, `warehouse_id`, `location_id`, `goods_i
 VALUES (1, 1, 1, 1, 'B20261030A', 20, 3, '2026-10-30 10:10:00'),
        (2, 1, 2, 2, 'B20261030B', 15, 0, '2026-10-30 10:10:00'),
        (3, 2, 9, 3, 'B20261030J', 18, 0, '2026-10-30 14:10:00');
+
+-- 库存冻结记录
+CREATE TABLE `stock_freeze` (
+    `freeze_id` bigint NOT NULL AUTO_INCREMENT COMMENT '冻结单ID',
+    `freeze_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT '冻结单号',
+    `warehouse_id` bigint NOT NULL COMMENT '仓库ID(关联warehouse.warehouse_id)',
+    `location_id` bigint NOT NULL COMMENT '库位ID(关联location.location_id)',
+    `goods_id` bigint NOT NULL COMMENT '商品ID(关联goods.goods_id)',
+    `batch_no` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL DEFAULT '' COMMENT '批次号(无批次填空字符串)',
+    `qty` int NOT NULL COMMENT '冻结数量(正数)',
+    `unfreeze_qty` int NOT NULL DEFAULT 0 COMMENT '累计已解冻数量(0至冻结数量之间)',
+    `freeze_type` tinyint NOT NULL COMMENT '冻结类型(1质量存疑 2客诉 3待报废 4其他)',
+    `reason` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '冻结原因',
+    `status` tinyint NOT NULL DEFAULT 0 COMMENT '状态(0冻结中 1已解冻)',
+    `unfreeze_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '解冻人',
+    `unfreeze_time` datetime NULL DEFAULT NULL COMMENT '解冻时间(最后一次解冻)',
+    `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '冻结人',
+    `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '冻结时间',
+    `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NULL DEFAULT NULL COMMENT '备注',
+    PRIMARY KEY (`freeze_id`) USING BTREE,
+    UNIQUE INDEX `uk_freeze_no` (`freeze_no` ASC) USING BTREE,
+    INDEX `idx_freeze_goods` (`goods_id` ASC) USING BTREE,
+    INDEX `idx_freeze_warehouse` (`warehouse_id` ASC) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_bin COMMENT = '库存冻结记录' ROW_FORMAT = DYNAMIC;
+
+-- 冻结示例数据：进行中记录的剩余冻结量为3，与inventory.inventory_id=1的frozen_qty一致。
+INSERT INTO `stock_freeze` (`freeze_id`, `freeze_no`, `warehouse_id`, `location_id`, `goods_id`, `batch_no`,
+                            `qty`, `unfreeze_qty`, `freeze_type`, `reason`, `status`, `unfreeze_by`, `unfreeze_time`,
+                            `create_by`, `create_time`, `remark`)
+VALUES (1, 'DJ202610300001', 1, 1, 1, 'B20261030A', 5, 2, 1, '抽检发现外包装破损，待质量复核', 0, 'admin', '2026-10-30 11:30:00', 'admin', '2026-10-30 10:30:00', '已解冻2件，剩余3件冻结中'),
+       (2, 'DJ202610300002', 1, 2, 2, 'B20261030B', 4, 4, 2, '客户投诉批次待确认', 1, 'admin', '2026-10-30 12:00:00', 'admin', '2026-10-30 11:00:00', '复核通过，已全部解冻'),
+       (3, 'DJ202610300003', 2, 9, 3, 'B20261030J', 2, 2, 4, '临时封存等待复核', 1, 'admin', '2026-10-30 15:30:00', 'admin', '2026-10-30 14:30:00', '复核完成，已全部解冻');
 
 CREATE TABLE `inventory_log` (
     `log_id` bigint NOT NULL AUTO_INCREMENT COMMENT '流水ID',

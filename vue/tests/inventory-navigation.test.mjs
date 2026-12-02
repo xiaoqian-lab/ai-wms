@@ -30,3 +30,11 @@ test('location options follow selected warehouse', () => {
   assert.deepEqual(inventoryLocations(warehouses, 2).map(item => item.locationCode), ['B-01'])
   assert.equal(inventoryLocations(warehouses).length, 2)
 })
+
+test('stock freeze menu appears for authorized inventory pages with or without its parent', () => {
+  const root = { menuId: 1, parentId: 0, path: '/inventory-management', menuName: '库存管理', menuType: 'D', sortOrder: 50 }
+  const freeze = { menuId: 2, parentId: 1, path: '/inventory-freeze', menuName: '库存冻结',
+    menuType: 'M', component: 'wms/stockFreeze/index', sortOrder: 60 }
+  assert.deepEqual(inventoryMenus([root, freeze]).map(menu => menu.path), ['/inventory-freeze'])
+  assert.deepEqual(inventoryMenus([freeze]).map(menu => menu.path), ['/inventory-freeze'])
+})

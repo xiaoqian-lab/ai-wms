@@ -4,7 +4,7 @@
       <div class="brand">WMS <small>权限工作台</small></div>
       <el-menu router :default-active="route.path" background-color="#183e37" text-color="#dce9df"
                active-text-color="#e3eea8">
-        <el-menu-item index="/index"><MenuIcon name="HomeFilled"/><span>工作台</span></el-menu-item>
+        <el-menu-item v-if="session.user?.admin || session.user?.menus.some(m => m.path === '/index')" index="/index"><MenuIcon name="HomeFilled"/><span>首页</span></el-menu-item>
         <el-sub-menu v-if="baseNodes.length"
                      index="base-data">
           <template #title><MenuIcon name="Collection"/><span>基础数据</span></template>
@@ -83,9 +83,9 @@
         <el-empty v-else description="当前账号没有此管理权限"/>
       </main>
     </section>
-    <wms-dialog v-model="editing" :title="(form.id ? '编辑' : '新增') + labels[kind]" width="min(680px, 94vw)"
+    <wms-dialog v-model="editing" :title="(form.id ? '编辑' : '新增') + labels[kind]" width="min(590px, 94vw)"
                :close-on-click-modal="false">
-      <el-form label-position="top" @submit.prevent="save">
+      <el-form :class="{ 'role-form': kind === 'roles' }" :label-position="kind === 'roles' ? 'right' : 'top'" :label-width="kind === 'roles' ? '110px' : undefined" @submit.prevent="save">
         <template v-if="kind === 'users'">
           <el-form-item label="用户名（必填，最多64字）">
             <el-input v-model="form.username" maxlength="64"/>
@@ -102,15 +102,18 @@
           </el-form-item>
         </template>
         <template v-if="kind === 'roles'">
-          <el-form-item label="角色名称（必填）">
-            <el-input v-model="form.roleName" maxlength="64"/>
+          <el-form-item label="角色名称">
+            <el-input v-model="form.roleName" maxlength="64" placeholder="请输入角色名称"/>
           </el-form-item>
-          <el-form-item label="角色编码（字母开头，允许字母、数字、下划线）">
-            <el-input v-model="form.roleCode" maxlength="64"/>
+          <el-form-item label="角色顺序">
+            <el-input-number v-model="form.sortOrder" :min="0" :max="9999" :controls="false" placeholder="请输入角色顺序" style="width:100%"/>
           </el-form-item>
-          <el-form-item label="授权菜单（包含上级菜单，停用菜单不生效）">
+          <el-form-item label="备注">
+            <el-input v-model="form.remark" maxlength="500" placeholder="请输入备注"/>
+          </el-form-item>
+          <el-form-item label="菜单权限">
             <el-tree ref="grantTree" :data="menuTree" node-key="menuId" :props="{label:'menuName'}" show-checkbox
-                     check-strictly default-expand-all :default-checked-keys="form.menuIds"/>
+                     check-strictly :default-checked-keys="form.menuIds" class="grant-tree" @check="checkMenuGrant"/>
           </el-form-item>
         </template>
         <template v-if="kind === 'menus'">
@@ -135,14 +138,20 @@
             <el-input-number v-model="form.sortOrder" :min="0"/>
           </el-form-item>
         </template>
-        <el-form-item label="状态">
+        <el-form-item v-if="kind !== 'roles'" label="状态">
           <el-switch v-model="form.status" :active-value="1" :inactive-value="0" active-text="启用"
                      inactive-text="停用"/>
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="editing=false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+        <template v-if="kind === 'roles'">
+          <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+          <el-button @click="editing=false">取消</el-button>
+        </template>
+        <template v-else>
+          <el-button @click="editing=false">取消</el-button>
+          <el-button type="primary" :loading="saving" @click="save">保存</el-button>
+        </template>
       </template>
     </wms-dialog>
   </div>
@@ -184,7 +193,7 @@ const navigation = computed(() => {
   const ids = new Set()
   function collect(nodes) { for (const node of nodes) { ids.add(node.menuId); collect(node.children || []) } }
   collect(baseNodes.value)
-  return tree((session.user?.menus || []).filter(m => m.path !== '/base-data' && !ids.has(m.menuId)))
+  return tree((session.user?.menus || []).filter(m => m.path !== '/base-data' && m.path !== '/index' && !ids.has(m.menuId)))
 }),
     menuTree = computed(() => tree(menus.value))
 const filtered = computed(() => rows.value.filter(r => [r[nameKey.value], r.roleCode, r.path].some(v => String(v || '').toLowerCase().includes(search.value.toLowerCase()))))
@@ -193,6 +202,17 @@ watch(search, () => page.value = 1)
 
 function menuName(id) {
   return id === 0 ? '顶级' : menus.value.find(m => m.menuId === id)?.menuName || id
+}
+
+function checkMenuGrant(node, state) {
+  const checked = state.checkedKeys.includes(node.menuId)
+  function setDescendants(children) {
+    for (const child of children || []) {
+      grantTree.value?.setChecked(child.menuId, checked, false)
+      setDescendants(child.children)
+    }
+  }
+  setDescendants(node.children)
 }
 
 async function handleError(e) {
@@ -240,7 +260,9 @@ async function openEditor(row) {
       username: '',
       password: '',
       roleName: '',
-      roleCode: '',
+      roleCode: null,
+      sortOrder: null,
+      remark: '',
       menuName: '',
       path: '',
       permission: '',
@@ -265,7 +287,10 @@ async function openEditor(row) {
 async function save() {
   if (saving.value) return
   const type = kind.value, value = {...form.value}
-  if (type === 'roles') value.menuIds = grantTree.value?.getCheckedKeys() || []
+  if (type === 'roles') {
+    value.menuIds = grantTree.value?.getCheckedKeys() || []
+    if (value.sortOrder == null) return ElMessage.warning('请填写角色顺序')
+  }
   const name = type === 'users' ? value.username : type === 'roles' ? value.roleName : value.menuName
   if (!name?.trim()) return ElMessage.warning('请填写名称')
   if (type === 'users' && (!value.id || value.password) && (value.password?.length < 8 || new TextEncoder().encode(value.password || '').length > 72)) return ElMessage.warning('密码至少8位，最多72字节')
@@ -545,6 +570,17 @@ h1 {
 
 .el-alert {
   margin-bottom: 20px
+}
+
+.role-form :deep(.el-form-item) { margin-bottom: 18px }
+.role-form :deep(.el-form-item__label) { font-size: 16px; align-self: center }
+.role-form :deep(.el-input-number .el-input__inner) { text-align: left }
+.grant-tree { width: 100%; max-height: 300px; overflow: auto; padding: 8px 12px; border: 1px solid #dcdfe6; border-radius: 8px }
+.grant-tree :deep(.el-tree-node__content) { height: 33px }
+
+@media (max-width: 600px) {
+  .role-form :deep(.el-form-item__label) { width: 90px !important }
+  .role-form :deep(.el-form-item__content) { margin-left: 90px !important }
 }
 
 @media (min-width: 1900px) {

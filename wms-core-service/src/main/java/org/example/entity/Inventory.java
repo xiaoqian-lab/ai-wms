@@ -70,4 +70,9 @@ public class Inventory extends BaseTableData {
     @JsonIgnore
     @TableField(exist = false)
     private Boolean showZeroStock;
+
+    // 所属库区ID
+    @TableField(exist = false)
+    private Long areaId;
+
 }

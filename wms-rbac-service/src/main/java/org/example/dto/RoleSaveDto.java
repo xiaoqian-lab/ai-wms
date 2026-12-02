@@ -7,6 +7,8 @@ import lombok.Data;
 public class RoleSaveDto {
   private String roleName;
   private String roleCode;
+  private Integer sortOrder;
+  private String remark;
   private Integer status;
   private List<Long> menuIds;
 }

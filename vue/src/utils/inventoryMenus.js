@@ -10,5 +10,6 @@ export function inventoryMenus(menus = []) {
   return menuTree(active.filter(menu => menu.component?.startsWith('wms/inventory/')
     || menu.component?.startsWith('wms/stockAdjust/')
     || menu.component?.startsWith('wms/stockMove/')
+    || menu.component?.startsWith('wms/stockFreeze/')
     || menu.component?.startsWith('wms/stockWarning/')))
 }

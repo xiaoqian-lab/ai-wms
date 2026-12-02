@@ -1,4 +1,5 @@
 const detail = { key: 'detail', label: '明细', type: 'primary' }
+const print = { key: 'print', label: '打印', type: 'info' }
 const byStatus = {
     0: [detail, { key: 'edit', label: '修改', type: 'primary' },
         { key: 'submit', label: '提交', type: 'primary' },
@@ -13,5 +14,6 @@ const byStatus = {
 }
 
 export function stockInRowActions(status) {
-    return byStatus[status] || [detail]
+    const actions = byStatus[status] || [detail]
+    return [actions[0], print, ...actions.slice(1)]
 }

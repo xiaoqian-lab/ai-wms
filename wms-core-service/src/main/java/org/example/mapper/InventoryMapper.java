@@ -24,6 +24,20 @@ public interface InventoryMapper extends BaseMapper<Inventory> {
                             @Param("batchNo") String batchNo,
                             @Param("qty") Integer qty);
 
+    /** 仅在可用库存充足时原子增加冻结数量。 */
+    int addFrozenQty(@Param("warehouseId") Long warehouseId,
+                     @Param("locationId") Long locationId,
+                     @Param("goodsId") Long goodsId,
+                     @Param("batchNo") String batchNo,
+                     @Param("qty") Integer qty);
+
+    /** 仅在冻结数量充足时原子扣减冻结数量。 */
+    int subtractFrozenQty(@Param("warehouseId") Long warehouseId,
+                          @Param("locationId") Long locationId,
+                          @Param("goodsId") Long goodsId,
+                          @Param("batchNo") String batchNo,
+                          @Param("qty") Integer qty);
+
     /** 读取本事务刚更新的库存行，供流水记录变动前后数量。 */
     Inventory selectByKeyForUpdate(@Param("warehouseId") Long warehouseId,
                                    @Param("locationId") Long locationId,

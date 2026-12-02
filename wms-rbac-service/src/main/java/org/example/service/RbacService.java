@@ -52,7 +52,7 @@ public class RbacService {
   }
 
   public List<Role> allRoles() {
-    return roles.selectList(new LambdaQueryWrapper<Role>().orderByAsc(Role::getRoleId));
+    return roles.selectList(new LambdaQueryWrapper<Role>().orderByAsc(Role::getSortOrder).orderByAsc(Role::getRoleId));
   }
 
   public List<User> allUsers(String name) {
@@ -193,17 +193,18 @@ public class RbacService {
     check(
         dto != null
             && text(dto.getRoleName(), 64)
-            && text(dto.getRoleCode(), 64)
-            && dto.getRoleCode().matches("[a-zA-Z][a-zA-Z0-9_:-]*"));
+            && (dto.getSortOrder() == null || dto.getSortOrder() >= 0 && dto.getSortOrder() <= 9999)
+            && (dto.getRoleCode() == null || text(dto.getRoleCode(), 64)
+                && dto.getRoleCode().matches("[a-zA-Z][a-zA-Z0-9_:-]*"))
+            && (dto.getRemark() == null || dto.getRemark().length() <= 500));
     status(dto.getStatus());
     Role r = id == null ? new Role() : role(id);
-    if ("admin".equals(r.getRoleCode()) || "admin".equals(dto.getRoleCode()))
+    String roleCode = dto.getRoleCode() != null ? dto.getRoleCode()
+        : id == null ? "role_" + java.util.UUID.randomUUID().toString().replace("-", "") : r.getRoleCode();
+    if ("admin".equals(r.getRoleCode()) || "admin".equals(roleCode))
       throw new UserException(BaseCode.ADMIN_PROTECTED);
-    if (roles.selectCount(
-            new LambdaQueryWrapper<Role>()
-                .eq(Role::getRoleCode, dto.getRoleCode())
-                .ne(id != null, Role::getRoleId, id))
-        > 0) throw new UserException(BaseCode.DUPLICATE_RESOURCE);
+    if (roles.selectCount(new LambdaQueryWrapper<Role>().eq(Role::getRoleCode, roleCode)
+        .ne(id != null, Role::getRoleId, id)) > 0) throw new UserException(BaseCode.DUPLICATE_RESOURCE);
     Set<Long> selected = ids(dto.getMenuIds());
     Map<Long, Menu> all = new HashMap<>();
     allMenus().forEach(m -> all.put(m.getMenuId(), m));
@@ -220,7 +221,9 @@ public class RbacService {
       }
     }
     r.setRoleName(dto.getRoleName());
-    r.setRoleCode(dto.getRoleCode());
+    r.setRoleCode(roleCode);
+    r.setSortOrder(dto.getSortOrder() == null ? 0 : dto.getSortOrder());
+    r.setRemark(dto.getRemark());
     r.setStatus(dto.getStatus());
     if (id == null) roles.insert(r);
     else roles.updateById(r);

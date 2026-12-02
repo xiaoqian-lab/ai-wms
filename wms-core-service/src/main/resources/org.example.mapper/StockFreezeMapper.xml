@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.StockFreezeMapper">
+
+    <resultMap id="StockFreezeResult" type="org.example.entity.StockFreeze">
+        <id property="freezeId" column="freeze_id"/>
+        <result property="freezeNo" column="freeze_no"/>
+        <result property="warehouseId" column="warehouse_id"/>
+        <result property="locationId" column="location_id"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="qty" column="qty"/>
+        <result property="unfreezeQty" column="unfreeze_qty"/>
+        <result property="freezeType" column="freeze_type"/>
+        <result property="reason" column="reason"/>
+        <result property="status" column="status"/>
+        <result property="unfreezeBy" column="unfreeze_by"/>
+        <result property="unfreezeTime" column="unfreeze_time"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="remark" column="remark"/>
+        <result property="warehouseName" column="warehouse_name"/>
+        <result property="locationCode" column="location_code"/>
+        <result property="goodsCode" column="goods_code"/>
+        <result property="goodsName" column="goods_name"/>
+    </resultMap>
+
+    <sql id="selectStockFreezeVo">
+        select sf.freeze_id, sf.freeze_no, sf.warehouse_id, sf.location_id, sf.goods_id,
+               sf.batch_no, sf.qty, sf.unfreeze_qty, sf.freeze_type, sf.reason, sf.status,
+               sf.unfreeze_by, sf.unfreeze_time, sf.create_by, sf.create_time, sf.remark,
+               w.warehouse_name, l.location_code, g.goods_code, g.goods_name
+        from stock_freeze sf
+        left join warehouse w on sf.warehouse_id = w.warehouse_id
+        left join location l on sf.location_id = l.location_id
+        left join goods g on sf.goods_id = g.goods_id
+    </sql>
+
+    <!-- 分页查询冻结记录；筛选条件同时用于分页总数和当前页。 -->
+    <select id="selectStockFreezeList" resultMap="StockFreezeResult">
+        <include refid="selectStockFreezeVo"/>
+        <where>
+            <if test="stockFreeze != null">
+                <if test="stockFreeze.freezeNo != null and stockFreeze.freezeNo.trim() != ''">
+                    and sf.freeze_no like concat('%', trim(#{stockFreeze.freezeNo}), '%')
+                </if>
+                <if test="stockFreeze.status != null">
+                    and sf.status = #{stockFreeze.status}
+                </if>
+                <if test="stockFreeze.freezeType != null">
+                    and sf.freeze_type = #{stockFreeze.freezeType}
+                </if>
+                <if test="stockFreeze.warehouseId != null">
+                    and sf.warehouse_id = #{stockFreeze.warehouseId}
+                </if>
+                <if test="stockFreeze.locationId != null">
+                    and sf.location_id = #{stockFreeze.locationId}
+                </if>
+                <if test="stockFreeze.goodsId != null">
+                    and sf.goods_id = #{stockFreeze.goodsId}
+                </if>
+                <if test="stockFreeze.batchNo != null and stockFreeze.batchNo.trim() != ''">
+                    and sf.batch_no like concat('%', trim(#{stockFreeze.batchNo}), '%')
+                </if>
+                <if test="stockFreeze.goodsKeyword != null and stockFreeze.goodsKeyword.trim() != ''">
+                    and (g.goods_code like concat('%', trim(#{stockFreeze.goodsKeyword}), '%')
+                         or g.goods_name like concat('%', trim(#{stockFreeze.goodsKeyword}), '%'))
+                </if>
+                <if test="stockFreeze.beginTime != null and stockFreeze.beginTime != ''">
+                    and sf.create_time &gt;= #{stockFreeze.beginTime}
+                </if>
+                <if test="stockFreeze.endTime != null and stockFreeze.endTime != ''">
+                    and sf.create_time &lt; date_add(#{stockFreeze.endTime}, interval 1 day)
+                </if>
+            </if>
+        </where>
+        order by sf.freeze_id desc
+    </select>
+
+    <select id="selectStockFreezeByFreezeId" resultMap="StockFreezeResult">
+        <include refid="selectStockFreezeVo"/>
+        where sf.freeze_id = #{freezeId}
+    </select>
+
+    <select id="selectStockFreezeByFreezeIdForUpdate" resultMap="StockFreezeResult">
+        select freeze_id, freeze_no, warehouse_id, location_id, goods_id, batch_no,
+               qty, unfreeze_qty, freeze_type, reason, status, unfreeze_by,
+               unfreeze_time, create_by, create_time, remark
+        from stock_freeze
+        where freeze_id = #{freezeId}
+        for update
+    </select>
+
+    <select id="selectStockFreezeMaxNo" resultType="java.lang.String">
+        select max(freeze_no)
+        from stock_freeze
+        where freeze_no like concat(#{prefix}, '%')
+    </select>
+</mapper>

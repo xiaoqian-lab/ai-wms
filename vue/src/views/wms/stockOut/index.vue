@@ -74,6 +74,44 @@
       <template #footer><el-button @click="detailVisible=false">关闭</el-button></template>
     </wms-dialog>
 
+    <wms-dialog v-model="printVisible" title="出库单打印预览" width="min(1080px, 96vw)">
+      <el-alert v-if="printError" :title="printError" type="error" :closable="false" show-icon><el-button text @click="loadPrintDetail">重试</el-button></el-alert>
+      <div v-loading="printLoading" class="print-preview">
+        <div v-if="printData.stockOutId" ref="printSheet" class="print-sheet">
+          <h2>出 库 单</h2>
+          <div class="print-meta"><span>单号：{{ printData.stockOutNo || '—' }}</span><span>打印时间：{{ printTime }}</span></div>
+          <div class="print-summary">
+            <span>出库类型：<strong>{{ outTypes[printData.outType] || '—' }}</strong></span>
+            <span>供应商/客户：<strong>{{ printData.bizName || '—' }}</strong></span>
+            <span>仓库：<strong>{{ printData.warehouseName || warehouseName(printData.warehouseId) }}</strong></span>
+            <span>状态：<strong>{{ statuses[printData.status]?.label || '—' }}</strong></span>
+            <span>制单人：<strong>{{ printData.createBy || '—' }}</strong></span>
+            <span>创建时间：<strong>{{ formatTime(printData.createTime) }}</strong></span>
+            <span>总数量：<strong>{{ printModel.totalQty }}</strong></span>
+            <span>备注：<strong>{{ printData.remark || '—' }}</strong></span>
+          </div>
+          <table class="print-table">
+            <colgroup><col class="col-sequence"><col class="col-code"><col class="col-name"><col class="col-spec">
+              <col class="col-unit"><col class="col-qty"><col class="col-price"><col class="col-amount">
+              <col class="col-batch"><col class="col-date"><col class="col-date"><col class="col-location"></colgroup>
+            <thead><tr><th>序号</th><th>商品编码</th><th>商品名称</th><th>规格型号</th><th>单位</th><th>数量</th><th>单价</th><th>金额</th><th>批次号</th><th>生产日期</th><th>失效日期</th><th>拣货库位</th></tr></thead>
+            <tbody>
+              <tr v-for="item in printModel.items" :key="item.itemId || item.sequence">
+                <td>{{ item.sequence }}</td><td>{{ item.goodsCode || '—' }}</td><td>{{ item.goodsName || '—' }}</td>
+                <td>{{ item.spec || '—' }}</td><td>{{ item.unit || '—' }}</td><td>{{ item.qty }}</td>
+                <td>{{ item.priceText }}</td><td>{{ item.amountText }}</td><td>{{ item.batchNo || '—' }}</td>
+                <td>{{ item.productionDate || '—' }}</td><td>{{ item.expireDate || '—' }}</td><td>{{ item.locationCode || '—' }}</td>
+              </tr>
+              <tr v-if="!printModel.items.length"><td colspan="12">暂无商品明细</td></tr>
+            </tbody>
+            <tfoot><tr><th colspan="5">合计</th><th>{{ printModel.totalQty }}</th><th>—</th><th>{{ printModel.totalAmountText }}</th><th colspan="4"></th></tr></tfoot>
+          </table>
+          <div class="print-signatures"><span>制单人：<i></i></span><span>审核人：<i></i></span><span>仓管员：<i></i></span><span>领货人：<i></i></span></div>
+        </div>
+      </div>
+      <template #footer><el-button type="primary" :disabled="printLoading || !!printError || !printData.stockOutId" @click="printCurrent">打印</el-button><el-button @click="printVisible=false">关闭</el-button></template>
+    </wms-dialog>
+
     <wms-dialog v-model="editing" class="stock-in-editor" :title="form.stockOutId ? `修改出库单 ${form.stockOutNo}` : '新增出库单'" width="min(1180px, 96vw)"
                :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving">
       <el-form :model="form" label-width="90px" class="edit-form" @submit.prevent="saveDraft">
@@ -114,6 +152,7 @@ import {listGoods} from '@/api/goods'
 import {listStockOut, selectStockOutById, insertStockOut, updateStockOut, deleteStockOutById,
   deleteStockOuts, submitStockOut, auditStockOut, rejectStockOut, cancelStockOut, executeStockOut} from '@/api/stockOut'
 import {stockOutRowActions} from '@/utils/stockOutRowActions'
+import {buildStockOutPrintModel, printDocument} from '@/utils/print'
 
 const outTypes = {1:'销售出库', 2:'采购退货出库', 3:'调拨出库', 4:'其他出库'}
 const statuses = {0:{label:'草稿',tag:'info'},1:{label:'待审核',tag:'warning'},2:{label:'已审核',tag:'primary'},3:{label:'已出库',tag:'success'},4:{label:'已取消',tag:'info'}}
@@ -124,6 +163,10 @@ let applied = {}, listVersion = 0, itemKey = 0
 const loading = ref(false), error = ref(''), actionBusy = ref(false)
 const warehouses = ref([]), lookupError = ref('')
 const detailVisible = ref(false), detailLoading = ref(false), detailError = ref(''), detail = ref({})
+const printVisible = ref(false), printLoading = ref(false), printError = ref(''), printData = ref({})
+const printSheet = ref(null), printTime = ref('')
+const printModel = computed(() => buildStockOutPrintModel(printData.value))
+let printVersion = 0
 const editing = ref(false), saving = ref(false), form = ref(emptyDraft())
 const businesses = ref([]), businessLoading = ref(false), goodsOptions = ref([]), goodsLoading = ref(false)
 const availableLocations = computed(() => warehouses.value.find(w => w.warehouseId === form.value.warehouseId)
@@ -176,6 +219,27 @@ async function loadDetail() {
   finally { detailLoading.value = false }
 }
 function openDetail(row) { detail.value = {stockOutId:row.stockOutId,stockOutNo:row.stockOutNo}; detailVisible.value = true; loadDetail() }
+async function loadPrintDetail() {
+  const version = ++printVersion
+  if (!printData.value.stockOutId) return
+  printLoading.value = true
+  printError.value = ''
+  try {
+    const data = await selectStockOutById(printData.value.stockOutId)
+    if (version === printVersion) printData.value = data
+  } catch (e) { if (version === printVersion) printError.value = e.message }
+  finally { if (version === printVersion) printLoading.value = false }
+}
+function openPrint(row) {
+  printData.value = {stockOutId:row.stockOutId,stockOutNo:row.stockOutNo}
+  printTime.value = new Date().toLocaleString('zh-CN', {hour12:false})
+  printVisible.value = true
+  loadPrintDetail()
+}
+async function printCurrent() {
+  try { await printDocument(printSheet.value, `出库单 ${printData.value.stockOutNo}`) }
+  catch (e) { ElMessage.error(e.message) }
+}
 async function loadBusinesses(query = '') {
   if (form.value.outType !== 1 && form.value.outType !== 2) { businesses.value = []; return }
   const outType = form.value.outType
@@ -275,6 +339,7 @@ async function runAction(row, kind) {
 }
 function performRowAction(row, kind) {
   if (kind === 'detail') return openDetail(row)
+  if (kind === 'print') return openPrint(row)
   if (kind === 'edit') return openEditor(row)
   if (kind === 'delete') return removeDrafts([row])
   return runAction(row, kind)
@@ -320,6 +385,28 @@ h1 { margin: 0 0 6px; color: #1e293b; font-size: 24px; }
 .el-pagination { justify-content: flex-end; margin-top: 24px; }
 .el-alert { margin-bottom: 16px; }
 .detail-summary { margin-bottom: 20px; }
+.print-preview { overflow: auto; min-height: 180px; }
+.print-sheet { min-width: 940px; padding: 18px 6px 12px; color: #222; font-size: 14px; }
+.print-sheet h2 { margin: 0 0 16px; text-align: center; letter-spacing: .55em; font-size: 28px; font-weight: 600; }
+.print-meta { display: flex; justify-content: space-between; gap: 20px; margin-bottom: 12px; }
+.print-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; border: 1px solid #555; padding: 12px; margin-bottom: 14px; }
+.print-summary span { overflow-wrap: anywhere; }
+.print-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+.print-table th, .print-table td { border: 1px solid #555; padding: 8px 4px; text-align: center; overflow-wrap: anywhere; vertical-align: middle; }
+.print-table th { background: #f3f4f6; font-weight: 600; }
+.print-table col.col-sequence { width: 4%; }
+.print-table col.col-code { width: 10%; }
+.print-table col.col-name { width: 13%; }
+.print-table col.col-spec { width: 11%; }
+.print-table col.col-unit { width: 5%; }
+.print-table col.col-qty { width: 6%; }
+.print-table col.col-price, .print-table col.col-amount { width: 8%; }
+.print-table col.col-batch { width: 11%; }
+.print-table col.col-date { width: 8%; }
+.print-table col.col-location { width: 8%; }
+.print-signatures { display: flex; justify-content: space-between; gap: 12px; margin-top: 42px; }
+.print-signatures span { white-space: nowrap; }
+.print-signatures i { display: inline-block; width: 80px; border-bottom: 1px solid #555; }
 .edit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; margin-bottom: 12px; }
 .edit-form :deep(.el-form-item) { margin-bottom: 16px; }
 .editor-items :deep(.el-table__cell) { padding: 7px 0; }

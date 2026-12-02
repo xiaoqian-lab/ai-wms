@@ -115,6 +115,9 @@ test('route guard skips login for valid sessions and redirects on expiration', a
     assert.equal(await guard({path:'/customers'}), '/index')
     currentUser = {admin:false,menus:[{path:'/customers'}]}
     assert.equal(await guard({path:'/customers'}), true)
+    assert.equal(await guard({path:'/index'}), '/customers')
+    currentUser = {admin:false,menus:[{path:'/index'},{path:'/customers'}]}
+    assert.equal(await guard({path:'/index'}), true)
     now += 60000
     timer()
     assert.deepEqual(redirects, ['/login'])
