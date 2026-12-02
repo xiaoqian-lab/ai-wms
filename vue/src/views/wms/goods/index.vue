@@ -93,7 +93,7 @@
         </section>
       </main>
     </div>
-    <el-dialog v-model="detailVisible" title="商品详情" width="min(720px, 94vw)">
+    <wms-dialog v-model="detailVisible" title="商品详情" width="min(720px, 94vw)">
       <el-descriptions :column="2" border>
         <el-descriptions-item label="商品编码">{{ detail.goodsCode }}</el-descriptions-item>
         <el-descriptions-item label="商品名称">{{ detail.goodsName }}</el-descriptions-item>
@@ -107,8 +107,8 @@
         <el-descriptions-item label="更新时间" :span="2">{{ detail.updateTime?.replace('T', ' ') || '—' }}</el-descriptions-item>
         <el-descriptions-item label="备注" :span="2">{{ detail.remark || '—' }}</el-descriptions-item>
       </el-descriptions>
-    </el-dialog>
-    <el-dialog v-model="inventoryVisible" class="inventory-dialog"
+    </wms-dialog>
+    <wms-dialog v-model="inventoryVisible" class="inventory-dialog"
                :title="`${inventoryProduct.goodsName || '商品'} · 库存详情`" width="min(1100px, 96vw)">
       <h3>库存分布</h3>
       <el-alert v-if="inventoryError" :title="inventoryError" type="error" :closable="false">
@@ -142,8 +142,8 @@
                      layout="total, sizes, prev, pager, next" @size-change="resetInventoryLogPage"
                      @current-change="loadInventoryLogs" />
       <template #footer><el-button @click="inventoryVisible=false">关闭</el-button></template>
-    </el-dialog>
-    <el-dialog v-model="importVisible" title="导入商品" width="min(680px, 94vw)"
+    </wms-dialog>
+    <wms-dialog v-model="importVisible" title="导入商品" width="min(680px, 94vw)"
                :close-on-click-modal="false" :close-on-press-escape="!importing" :show-close="!importing">
       <div class="import-guide">
         <p>先下载模板，在“商品”页填写数据，删除示例行后上传。</p>
@@ -167,8 +167,8 @@
         <el-button :disabled="importing" @click="importVisible=false">关闭</el-button>
         <el-button type="primary" :loading="importing" :disabled="!importFile || importing" @click="submitImport">开始导入</el-button>
       </template>
-    </el-dialog>
-    <el-dialog v-model="editing" :title="form.goodsId?'修改商品':'新增商品'" width="min(600px, 94vw)"
+    </wms-dialog>
+    <wms-dialog v-model="editing" :title="form.goodsId?'修改商品':'新增商品'" width="min(600px, 94vw)"
                :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving">
       <el-form ref="formRef" :disabled="saving" :model="form" :rules="rules" label-width="100px" @submit.prevent="save">
         <el-form-item label="商品编码" prop="goodsCode">
@@ -202,7 +202,7 @@
         <el-button :disabled="saving" @click="editing=false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
-    </el-dialog>
+    </wms-dialog>
   </div>
 </template>
 <script setup>

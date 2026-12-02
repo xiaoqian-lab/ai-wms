@@ -1,0 +1,40 @@
+/* Shared business form and dialog styling. Dialogs are teleported outside page scopes. */
+.wms-dialog {
+  --el-dialog-border-radius: 14px;
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgb(30 41 59 / 18%);
+}
+.wms-dialog .el-dialog__header { flex: none; padding-bottom: 16px; border-bottom: 1px solid #e8edf4; }
+.wms-dialog .el-dialog__title { font-size: 20px; font-weight: 600; color: #1e293b; }
+.wms-dialog .el-dialog__body { min-height: 0; overflow: auto; overscroll-behavior: contain; font-size: 16px; }
+.wms-dialog .el-dialog__footer { flex: none; padding-top: 16px; border-top: 1px solid #e8edf4; }
+.wms-dialog .el-button, .wms-dialog .el-form-item__label,
+.wms-dialog .el-input__inner, .wms-dialog .el-textarea__inner,
+.wms-dialog .el-select__selected-item { font-size: 16px; }
+
+:where([class*="-shell"], .menu-management) .el-input__wrapper,
+:where([class*="-shell"], .menu-management) .el-select__wrapper,
+.wms-dialog .el-input__wrapper, .wms-dialog .el-select__wrapper {
+  border-radius: 9px;
+  transition: box-shadow 160ms ease, background-color 160ms ease;
+}
+:where([class*="-shell"], .menu-management) .el-textarea__inner,
+:where([class*="-shell"], .menu-management) .el-input-number,
+.wms-dialog .el-textarea__inner, .wms-dialog .el-input-number { border-radius: 9px; }
+:where([class*="-shell"], .menu-management) .el-button,
+.wms-dialog .el-button { border-radius: 9px; }
+:where([class*="-shell"], .menu-management) .el-input__wrapper:focus-within,
+:where([class*="-shell"], .menu-management) .el-select__wrapper:focus-within,
+.wms-dialog .el-input__wrapper:focus-within,
+.wms-dialog .el-select__wrapper:focus-within { box-shadow: 0 0 0 2px #3289ee; }
+.wms-dialog .el-dialog__headerbtn:focus-visible,
+:where([class*="-shell"], .menu-management) .el-button:focus-visible,
+.wms-dialog .el-button:focus-visible { outline: 2px solid #3289ee; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  :where([class*="-shell"], .menu-management) .el-input__wrapper,
+  :where([class*="-shell"], .menu-management) .el-select__wrapper,
+  .wms-dialog .el-input__wrapper, .wms-dialog .el-select__wrapper { transition: none; }
+}

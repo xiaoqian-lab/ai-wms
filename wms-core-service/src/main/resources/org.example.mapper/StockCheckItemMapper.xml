@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.StockCheckItemMapper">
+    <resultMap id="StockCheckItemResult" type="org.example.entity.StockCheckItem">
+        <id property="itemId" column="item_id"/>
+        <result property="checkId" column="check_id"/>
+        <result property="goodsId" column="goods_id"/>
+        <result property="locationId" column="location_id"/>
+        <result property="batchNo" column="batch_no"/>
+        <result property="bookQty" column="book_qty"/>
+        <result property="actualQty" column="actual_qty"/>
+        <result property="diffQty" column="diff_qty"/>
+        <!--联表带出的展示字段-->
+        <result property="goodsCode" column="goods_code"/>
+        <result property="goodsName" column="goods_name"/>
+        <result property="spec" column="spec"/>
+        <result property="unit" column="unit"/>
+        <result property="locationCode" column="location_code"/>
+    </resultMap>
+
+    <!--查询盘点单的全部明细(联表带出商品编码名称与库位编码，按库位/商品排序，方便现场按库位顺序逐条盘点)-->
+    <select id="selectItemsByCheckId" resultMap="StockCheckItemResult">
+        select i.item_id, i.check_id, i.goods_id, i.location_id, i.batch_no, i.book_qty, i.actual_qty, i.diff_qty,
+               g.goods_code,
+               g.goods_name,
+               g.spec,
+               g.unit,
+               l.location_code
+        from stock_check_item i
+                 left join goods g on i.goods_id = g.goods_id
+                 left join location l on i.location_id = l.location_id
+        where i.check_id = #{checkId}
+        order by i.location_id asc, i.goods_id asc, i.batch_no asc
+    </select>
+
+    <!-- 按盘点单ID删除其全部明细 -->
+    <delete id="deleteByCheckId">
+        delete from stock_check_item where check_id = #{checkId}
+    </delete>
+
+</mapper>

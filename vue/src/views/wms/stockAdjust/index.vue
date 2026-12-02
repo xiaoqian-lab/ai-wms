@@ -57,7 +57,7 @@
       </main>
     </div>
 
-    <el-dialog v-model="detailVisible" :title="`调整单详情 ${detail.adjustNo || ''}`" width="min(900px, 96vw)">
+    <wms-dialog v-model="detailVisible" :title="`调整单详情 ${detail.adjustNo || ''}`" width="min(900px, 96vw)">
       <el-alert v-if="detailError" :title="detailError" type="error" :closable="false"><el-button text @click="loadDetail">重试</el-button></el-alert>
       <el-descriptions v-loading="detailLoading" :column="2" border>
         <el-descriptions-item label="调整单号">{{ detail.adjustNo || '—' }}</el-descriptions-item>
@@ -74,9 +74,9 @@
         <el-descriptions-item label="创建时间">{{ formatTime(detail.createTime) }}</el-descriptions-item>
       </el-descriptions>
       <template #footer><el-button @click="detailVisible=false">关闭</el-button></template>
-    </el-dialog>
+    </wms-dialog>
 
-    <el-dialog v-model="editing" class="stock-adjust-dialog" :title="form.adjustId ? `修改调整单 ${form.adjustNo}` : '新增调整单'" width="min(520px, 96vw)" :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving">
+    <wms-dialog v-model="editing" class="stock-adjust-dialog" :title="form.adjustId ? `修改调整单 ${form.adjustNo}` : '新增调整单'" width="min(520px, 96vw)" :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving">
       <el-form :model="form" label-width="94px" class="adjust-editor" @submit.prevent="saveDraft">
         <el-form-item label="调整类型" required>
           <div class="adjust-field"><el-select v-model="form.adjustType" placeholder="请选择调整类型" @change="onTypeChange"><el-option v-for="(name, type) in adjustTypes" :key="type" :label="name" :value="Number(type)" /></el-select><span class="type-hint">报损、库存盘亏填负数；报溢、赠品、盘盈填正数</span></div>
@@ -90,7 +90,7 @@
         <el-form-item label="备注"><el-input v-model="form.remark" maxlength="500" placeholder="请输入备注" /></el-form-item>
       </el-form>
       <template #footer><el-button type="primary" :loading="saving" @click="saveDraft">保存草稿</el-button><el-button :disabled="saving" @click="editing=false">取消</el-button></template>
-    </el-dialog>
+    </wms-dialog>
   </div>
 </template>
 

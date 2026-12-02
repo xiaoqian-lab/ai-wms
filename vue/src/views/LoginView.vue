@@ -22,7 +22,7 @@
               type="text"
               autocomplete="username"
               placeholder="请输入用户名"
-              prefix-icon="User"
+              :prefix-icon="User"
               required
             />
           </el-form-item>
@@ -34,7 +34,7 @@
               type="password"
               autocomplete="current-password"
               placeholder="请输入密码"
-              prefix-icon="Lock"
+              :prefix-icon="Lock"
               required
             />
           </el-form-item>
@@ -55,6 +55,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { Box, User, Lock } from '@element-plus/icons-vue'
 import { credentialRules, submitCredentials } from '@/api/auth'
 
 const router = useRouter()

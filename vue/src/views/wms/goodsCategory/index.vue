@@ -45,7 +45,7 @@
       </el-table>
     </section>
 
-    <el-dialog v-model="editing" :title="form.categoryId ? '修改商品分类' : '新增商品分类'"
+    <wms-dialog v-model="editing" :title="form.categoryId ? '修改商品分类' : '新增商品分类'"
                width="min(560px, 94vw)" :close-on-click-modal="false" :close-on-press-escape="!saving" :show-close="!saving">
       <el-form ref="editor" :model="form" :rules="rules" label-width="100px" :disabled="saving" @submit.prevent="save">
         <el-form-item label="上级分类" prop="parentId">
@@ -68,7 +68,7 @@
         <el-button :disabled="saving" @click="editing = false">取消</el-button>
         <el-button type="primary" :loading="saving" @click="save">保存</el-button>
       </template>
-    </el-dialog>
+    </wms-dialog>
     </main>
   </div>
   </div>

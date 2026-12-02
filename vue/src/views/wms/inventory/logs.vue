@@ -118,6 +118,9 @@ onMounted(() => {
     const value = Number(route.query[key])
     if (Number.isSafeInteger(value) && value > 0) filters.value[key] = value
   }
+  const bizType = Number(route.query.bizType)
+  if ([1, 2, 3, 4, 5].includes(bizType)) filters.value.bizType = bizType
+  if (typeof route.query.bizNo === 'string') filters.value.bizNo = route.query.bizNo
   search()
   loadWarehouses()
 })

@@ -33,14 +33,14 @@
         </div>
       </div>
     </main></div>
-    <el-dialog v-model="editing" :title="`${form[idKeys[kind]] ? '修改' : '新增'}${labels[kind]}`" width="min(600px,94vw)" :close-on-click-modal="false">
+    <wms-dialog v-model="editing" :title="`${form[idKeys[kind]] ? '修改' : '新增'}${labels[kind]}`" width="min(600px,94vw)" :close-on-click-modal="false">
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px" @submit.prevent="save">
         <template v-if="kind === 'warehouse'"><el-form-item label="仓库编码" prop="warehouseCode"><el-input v-model="form.warehouseCode" maxlength="50"/></el-form-item><el-form-item label="仓库名称" prop="warehouseName"><el-input v-model="form.warehouseName" maxlength="100"/></el-form-item><el-form-item label="地址"><el-input v-model="form.address" maxlength="255"/></el-form-item></template>
         <template v-if="kind === 'area'"><el-form-item label="所属仓库" prop="warehouseId"><el-select v-model="form.warehouseId" style="width:100%"><el-option v-for="w in tree" :key="w.warehouseId" :label="w.warehouseName" :value="w.warehouseId"/></el-select></el-form-item><el-form-item label="库区编码" prop="areaCode"><el-input v-model="form.areaCode" maxlength="50"/></el-form-item><el-form-item label="库区名称" prop="areaName"><el-input v-model="form.areaName" maxlength="100"/></el-form-item><el-form-item label="库区类型" prop="areaType"><el-select v-model="form.areaType" style="width:100%"><el-option v-for="(name,id) in areaTypes" :key="id" :label="name" :value="Number(id)"/></el-select></el-form-item></template>
         <template v-if="kind === 'location'"><el-form-item label="所属库区" prop="areaId"><el-select v-model="form.areaId" filterable style="width:100%"><el-option v-for="a in allAreas" :key="a.areaId" :label="`${warehouseName(a.warehouseId)} / ${a.areaName}`" :value="a.areaId"/></el-select></el-form-item><el-form-item label="库位编码" prop="locationCode"><el-input v-model="form.locationCode" maxlength="50"/></el-form-item><el-form-item label="库位类型" prop="locationType"><el-select v-model="form.locationType" style="width:100%"><el-option v-for="(name,id) in locationTypes" :key="id" :label="name" :value="Number(id)"/></el-select></el-form-item></template>
         <el-form-item label="备注"><el-input v-model="form.remark" type="textarea" maxlength="500" show-word-limit/></el-form-item>
       </el-form><template #footer><el-button @click="editing=false">取消</el-button><el-button type="primary" :loading="saving" @click="save">保存</el-button></template>
-    </el-dialog>
+    </wms-dialog>
   </div>
 </template>
 <script setup>
