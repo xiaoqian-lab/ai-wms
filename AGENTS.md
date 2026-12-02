@@ -37,10 +37,8 @@
 - 桌面布局沿用已确认字号：侧边菜单 20px、图标 24px、业务表格正文 18px、表单和按钮 16px。创建时间列宽 240px，日期时间保持一行显示；窄屏通过表格横向滚动保留完整内容。
 
 ## 验证
-
 - 使用 JDK 21，从工作目录依次运行 `mvn -f wms-common/pom.xml install`、`mvn -f wms-core-service/pom.xml test`、`mvn -f wms-rbac-service/pom.xml test`。修改列表或详情的返回模型时，核对 HTTP 响应字段、空页结果和详情缺失时的 404。
 - 前端修改在 `vue` 目录运行 `npm run build`；修改菜单、树形组装或交互逻辑时运行 `node --test`。检查新页面顶部导航、动态菜单、当前项高亮、表格字号和创建时间单行显示。
 
 ## Git 提交
-
-- Git 提交由用户手动执行；完成修改后说明变更和验证结果，不代替用户执行 `git commit`。
+- Git 提交与推送由人工手动完成。代理完成修改后保留工作区变更，说明修改内容和验证结果，不自行执行 `git commit` 或 `git push`。

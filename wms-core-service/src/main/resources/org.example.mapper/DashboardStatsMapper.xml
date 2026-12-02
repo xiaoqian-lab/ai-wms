@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.mapper.DashboardStatsMapper">
+
+    <resultMap id="DashboardStatsResult" type="org.example.entity.DashboardStats">
+        <result property="totalQty" column="total_qty"/>
+        <result property="skuCount" column="sku_count"/>
+        <result property="locationCount" column="location_count"/>
+        <result property="todayInCount" column="today_in_count"/>
+        <result property="todayInQty" column="today_in_qty"/>
+        <result property="monthInCount" column="month_in_count"/>
+        <result property="monthInQty" column="month_in_qty"/>
+        <result property="todayOutCount" column="today_out_count"/>
+        <result property="todayOutQty" column="today_out_qty"/>
+        <result property="monthOutCount" column="month_out_count"/>
+        <result property="monthOutQty" column="month_out_qty"/>
+        <result property="pendingInCount" column="pending_in_count"/>
+        <result property="pendingOutCount" column="pending_out_count"/>
+        <result property="pendingAdjustCount" column="pending_adjust_count"/>
+        <result property="checkingCount" column="checking_count"/>
+    </resultMap>
+
+    <resultMap id="DashboardTrendResult" type="org.example.entity.DashboardTrend">
+        <result property="date" column="stat_date"/>
+        <result property="inQty" column="in_qty"/>
+        <result property="inCount" column="in_count"/>
+        <result property="outQty" column="out_qty"/>
+        <result property="outCount" column="out_count"/>
+    </resultMap>
+
+    <!-- 库存概况：在库总数量 / 有库存SKU数 / 有货库位数 -->
+    <select id="selectInventoryStats" resultMap="DashboardStatsResult">
+        select ifnull(sum(qty), 0) as total_qty,
+               count(distinct goods_id) as sku_count,
+               count(distinct location_id) as location_count
+        from inventory
+        where qty > 0
+    </select>
+
+    <!-- 入库概况：今日/本月已入库单量与数量 + 待审核单量 -->
+    <select id="selectStockInStats" resultMap="DashboardStatsResult">
+        select ifnull(sum(case when status = 3 and date(create_time) = curdate() then 1 else 0 end), 0) as today_in_count,
+               ifnull(sum(case when status = 3 and date(create_time) = curdate() then total_qty else 0 end), 0) as today_in_qty,
+               ifnull(sum(case when status = 3 and date_format(create_time, '%Y-%m') = date_format(now(), '%Y-%m') then 1 else 0 end), 0) as month_in_count,
+               ifnull(sum(case when status = 3 and date_format(create_time, '%Y-%m') = date_format(now(), '%Y-%m') then total_qty else 0 end), 0) as month_in_qty,
+               ifnull(sum(case when status = 1 then 1 else 0 end), 0) as pending_in_count
+        from stock_in
+    </select>
+
+    <!-- 出库概况：今日/本月已出库单量与数量 + 待审核单量(口径同入库) -->
+    <select id="selectStockOutStats" resultMap="DashboardStatsResult">
+        select ifnull(sum(case when status = 3 and date(create_time) = curdate() then 1 else 0 end), 0) as today_out_count,
+               ifnull(sum(case when status = 3 and date(create_time) = curdate() then total_qty else 0 end), 0) as today_out_qty,
+               ifnull(sum(case when status = 3 and date_format(create_time, '%Y-%m') = date_format(now(), '%Y-%m') then 1 else 0 end), 0) as month_out_count,
+               ifnull(sum(case when status = 3 and date_format(create_time, '%Y-%m') = date_format(now(), '%Y-%m') then total_qty else 0 end), 0) as month_out_qty,
+               ifnull(sum(case when status = 1 then 1 else 0 end), 0) as pending_out_count
+        from stock_out
+    </select>
+
+    <select id="selectTodoStats" resultMap="DashboardStatsResult">
+       select (select count(*) from stock_adjust where status = 1) as pending_adjust_count,
+              (select count(*) from stock_check where status in (0, 1, 2)) as checking_count;
+    </select>
+
+
+    <!-- MySQL 5 兼容：从今天向前生成 30 天，startDate 选择近 7 天或近 30 天；无记录日期补零。 -->
+    <select id="selectTrendList" resultMap="DashboardTrendResult">
+        select date_format(d.stat_date, '%Y-%m-%d') as stat_date,
+               coalesce(sum(t.in_qty), 0) as in_qty,
+               coalesce(sum(t.in_count), 0) as in_count,
+               coalesce(sum(t.out_qty), 0) as out_qty,
+               coalesce(sum(t.out_count), 0) as out_count
+        from (
+            select date_sub(curdate(), interval (ones.n + tens.n * 10) day) as stat_date
+            from (
+                select 0 as n union all select 1 union all select 2 union all select 3 union all select 4
+                union all select 5 union all select 6 union all select 7 union all select 8 union all select 9
+            ) ones
+            cross join (
+                select 0 as n union all select 1 union all select 2
+            ) tens
+        ) d
+        left join (
+            select date(create_time) as stat_date,
+                   coalesce(sum(total_qty), 0) as in_qty,
+                   count(*) as in_count,
+                   0 as out_qty,
+                   0 as out_count
+            from stock_in
+            where status = 3
+              and create_time &gt;= greatest(cast(#{startDate} as date), date_sub(curdate(), interval 29 day))
+              and create_time &lt; date_add(curdate(), interval 1 day)
+            group by date(create_time)
+            union all
+            select date(create_time) as stat_date,
+                   0 as in_qty,
+                   0 as in_count,
+                   coalesce(sum(total_qty), 0) as out_qty,
+                   count(*) as out_count
+            from stock_out
+            where status = 3
+              and create_time &gt;= greatest(cast(#{startDate} as date), date_sub(curdate(), interval 29 day))
+              and create_time &lt; date_add(curdate(), interval 1 day)
+            group by date(create_time)
+        ) t on t.stat_date = d.stat_date
+        where d.stat_date &gt;= cast(#{startDate} as date)
+        group by d.stat_date
+        order by d.stat_date
+    </select>
+</mapper>
+
+

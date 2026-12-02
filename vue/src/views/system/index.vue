@@ -1,4 +1,4 @@
-<template><IndexView /></template>
+<template><DashboardView /></template>
 <script setup>
-import IndexView from '@/views/IndexView.vue'
+import DashboardView from '@/views/wms/dashboard/index.vue'
 </script>

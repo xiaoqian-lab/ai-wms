@@ -34,18 +34,7 @@
         <el-alert v-if="error" :title="error" type="error" show-icon :closable="false">
           <el-button text @click="refresh">重新加载</el-button>
         </el-alert>
-        <template v-if="!kind">
-          <div class="cards">
-            <div><strong>{{ session.user?.menus.length || 0 }}</strong><span>可访问菜单</span></div>
-            <div><strong>{{ session.user?.admin ? '管理员' : '已授权用户' }}</strong><span>当前身份</span></div>
-          </div>
-          <el-empty v-if="!session.user?.menus.length" description="暂无可访问菜单，请联系管理员授权"/>
-          <div class="links">
-            <button v-for="menu in session.user?.menus || []" :key="menu.menuId" @click="router.push(menu.path)">
-              <strong>{{ menu.menuName }}</strong><span>{{ menu.path }} →</span></button>
-          </div>
-        </template>
-        <template v-else-if="can(kind + ':manage')">
+        <template v-if="can(kind + ':manage')">
           <MenuManagement v-if="kind === 'menus'" />
           <section v-else class="table-card" v-loading="loading">
             <div class="toolbar">

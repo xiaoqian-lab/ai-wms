@@ -96,6 +96,7 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import WmsHeader from '@/components/WmsHeader.vue'
 import InventorySidebar from '@/components/InventorySidebar.vue'
@@ -276,7 +277,12 @@ async function removeDrafts(targets) {
   } catch (e) { ElMessage.error(e.message) }
   finally { actionBusy.value = false }
 }
-onMounted(() => { search(); loadWarehouses() })
+const route = useRoute()
+onMounted(() => {
+  if (route.query.status === '1') filters.value.status = 1
+  search()
+  loadWarehouses()
+})
 </script>
 
 <style src="../inventory/inventory.css"></style>
